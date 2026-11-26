@@ -14,13 +14,21 @@
 
 ## 1. Браузер
 
+Інструменти Chrome відкладені — завантаж їх **одним** викликом `ToolSearch` одразу на старті, разом із
+закриттям вкладок (без нього вкладку в кінці не закрити):
+
+    select:mcp__claude-in-chrome__tabs_context_mcp,mcp__claude-in-chrome__tabs_create_mcp,mcp__claude-in-chrome__tabs_close_mcp,mcp__claude-in-chrome__navigate,mcp__claude-in-chrome__get_page_text,mcp__claude-in-chrome__read_page,mcp__claude-in-chrome__find,mcp__claude-in-chrome__computer
+
+Запам'ятай `tabId` кожної вкладки, яку відкриваєш сам (Jira, GitLab, MR). Чужі вкладки — ті, що були
+в `tabs_context_mcp` до старту, — не чіпай і не закривай.
+
 Спершу `tabs_context_mcp`. Працювати тільки у **Work Chrome**. Відкрий у новій вкладці фільтр
 (у JQL уже стоїть `issuetype = Test`):
 
 https://jira.entri.com.ua/browse/CMS-28571?jql=project%20%3D%20CMS%20AND%20issuetype%20%3D%20Test%20AND%20resolution%20%3D%20Unresolved%20AND%20assignee%20in%20(Samodzin-Yar)%20ORDER%20BY%20priority%20DESC%2C%20updated%20DESC
 
 Якщо Jira просить логін, Chrome не підключений або сторінка не відкривається (VPN) — зупинись,
-надішли пуш «Чеклісти 9:00: не зміг відкрити Jira — <причина>» і заверши.
+закрий свою вкладку, надішли пуш «Чеклісти 9:00: не зміг відкрити Jira — <причина>» і заверши.
 
 Список задач читай через `get_page_text` — це ліва панель з результатами фільтра (CMS-28571 у
 URL — лише відкрита задача, не єдина в списку). Якщо список довгий і посторінковий, пройди всі
@@ -124,6 +132,9 @@ Test-задача — це підзадача. Для кожної збери **
 Ніяких інших `mv`/`Move-Item`/видалень. Рядки в `done.md` не змінюй.
 
 ## 5. Підсумок
+
+Перед звітом закрий `tabs_close_mcp` **усі** вкладки, які відкрив сам (за запам'ятаними `tabId`), —
+і тоді, коли прогін перервався на помилці. Не вдалося закрити — назви це у звіті з причиною.
 
 Один `PushNotification` наприкінці, лише якщо з'явився хоча б один новий чекліст або була
 помилка. Текст — суть, напр.: `Чеклісти 9:00: CMS-29101, CMS-29110 готові; CMS-29120 — не відкрилась MR`.
