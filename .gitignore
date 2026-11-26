@@ -24,3 +24,7 @@ playwright-report/
 
 # Стан хука readonly-guard (tabId -> url)
 .claude/hooks/.state/
+
+# Кеш Python
+__pycache__/
+*.pyc
