@@ -30,12 +30,23 @@ Set-Location $repo
 # Git тут стоїть у D:\Git, а не в Program Files, тому шлях задаємо явно.
 if (-not $env:CLAUDE_CODE_GIT_BASH_PATH) { $env:CLAUDE_CODE_GIT_BASH_PATH = 'D:\Git\bin\bash.exe' }
 
-$prompt | & claude -p --chrome `
-  --permission-mode acceptEdits `
-  --allowedTools $tools `
-  2>&1 | Out-File -FilePath $log -Append -Encoding utf8
+# У Windows PowerShell 5.1 з 'Stop' перший же рядок stderr від claude (попередження, нотатка
+# про оновлення) стає NativeCommandError і вбиває скрипт мовчки: у лозі лише «старт», результат 1.
+# Тому на час виклику — 'Continue', а будь-який виняток пишемо в лог.
+$ErrorActionPreference = 'Continue'
+try {
+  $prompt | & claude -p --chrome `
+    --permission-mode acceptEdits `
+    --allowedTools $tools `
+    2>&1 | ForEach-Object { "$_" } | Out-File -FilePath $log -Append -Encoding utf8
+  $code = $LASTEXITCODE
+} catch {
+  "!!! виняток: $($_.Exception.GetType().FullName): $($_.Exception.Message)" | Out-File -FilePath $log -Append -Encoding utf8
+  $code = 'exception'
+}
+$ErrorActionPreference = 'Stop'
 
-"=== $(Get-Date -Format s) кінець, exit $LASTEXITCODE ===" | Out-File -FilePath $log -Append -Encoding utf8
+"=== $(Get-Date -Format s) кінець, exit $code ===" | Out-File -FilePath $log -Append -Encoding utf8
 
 # Логи старші за 30 днів прибираємо
 Get-ChildItem $logDir -Filter *.log | Where-Object LastWriteTime -lt (Get-Date).AddDays(-30) | Remove-Item
