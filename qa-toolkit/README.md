@@ -14,6 +14,7 @@ Claude сам знає, коли її брати, але можна виклик
 | `/qa-testdata` | граничні дані й автопрогін форм |
 | `/qa-trace` | звʼязує UI з логами Kibana та відповідями API |
 | `/qa-browsershot` | скріншот вікна браузера разом з його UI — видно, який це браузер |
+| `run-report/build.js` | звіт і коментар Jira з одного `tasks/<KEY>/run.json`; перепрогін — оновив і перегенерував |
 
 ---
 
@@ -88,6 +89,9 @@ qa-toolkit/
     adb.ps1            команди під тестування
   screenshots/
     window-capture.ps1 знімок вікна браузера разом з його UI
+  run-report/
+    build.js           run.json → report.html, report.md, jira-comment*.txt
+    example/run.json   приклад з двома прогонами
   tasks/<KEY>/         незавершена задача: скріншоти, GIF, JSON логів, звіт
   tasks/_done/<KEY>/   завершені задачі й разові дослідження
   tasks/_watch/        робоча папка /qa-watch
