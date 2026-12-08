@@ -14,6 +14,7 @@ Claude сам знає, коли її брати, але можна виклик
 | `/qa-testdata` | граничні дані й автопрогін форм |
 | `/qa-trace` | звʼязує UI з логами Kibana та відповідями API |
 | `/qa-browsershot` | скріншот вікна браузера разом з його UI — видно, який це браузер |
+| `/qa-stand-check` | чи готовий стенд: збірка Jenkins, коміт MR на стенді, мітки, SQL, БД, Kibana |
 | `run-report/build.js` | звіт і коментар Jira з одного `tasks/<KEY>/run.json`; перепрогін — оновив і перегенерував |
 
 ---
@@ -89,6 +90,9 @@ qa-toolkit/
     adb.ps1            команди під тестування
   screenshots/
     window-capture.ps1 знімок вікна браузера разом з його UI
+  stand-check/
+    check.js           facts.json → вердикт готовності стенда
+    jenkins-snippet.js збір даних Jenkins у браузері (snippet.js друкує готовий)
   run-report/
     build.js           run.json → report.html, report.md, jira-comment*.txt
     example/run.json   приклад з двома прогонами

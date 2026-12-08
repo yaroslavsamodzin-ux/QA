@@ -29,6 +29,7 @@ node qa-toolkit/run-report/build.js CMS-28449 --check      # лише перев
 | корінь | `key`, `title`, `links` | шапка звіту |
 | `runs[]` | `id`, `short`, `label`, `time`, `env[]`, `summary`, `verdict` | прогони за порядком; останній = поточний стан |
 | | `devSummary`, `devSummaryByDev{}`, `devOutro` | вступ і хвіст коментаря розробнику цього прогону |
+| | `revs` | `{ "foxtrot-site": "<sha 10>" }` — коміти MR на стенді під час прогону; з них `stand-check` бачить, що змінилось до ретесту |
 | `groups[]` | `id`, `title` | розділи коментаря Jira (Залогінений / Гість / Мобільна ширина…), у цьому порядку |
 | `cases[]` | `id`, `group`, `title`, `expected`, `jira`, `dev` | `jira` — рядок «дія -> результат» для коментаря; `false` — не включати (Kibana, стенд) |
 | `cases[].results[]` | `run`, `status`, `evidence[]`, `note`, `defect` | `status`: Passed / Failed / Partial / Blocked / Skipped |
