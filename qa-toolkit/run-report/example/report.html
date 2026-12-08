@@ -35,6 +35,7 @@ code{font-size:12px} a{color:inherit} figure{margin:16px 0} figure img{width:100
 <h3 id="D9">D9 (low) — Кошик: у пре-кошику ліміту кнопка «В обраному» не знімає товар з обраного <span class="Failed">відкрито</span></h3>
 <p>Кейси: <a href="#F7b">F7b</a></p>
 <p><b>Кроки:</b> авторизуватись, у кошику 16 позицій -&gt; кошик -&gt; «Також рекомендуємо» -&gt; «Купити» -&gt; «Зберегти товар в обране» -&gt; ще раз «В обраному»<br><b>Фактично:</b> на сторінці кошика повторний клік нічого не робить, товар лишається в обраному<br><b>Очікувано:</b> повторний клік прибирає товар з обраного — має працювати як у пре-кошику ліміту на ПДП</p>
+<p><b>Консоль:</b> <code>Uncaught TypeError: Cannot read properties of null (reading 'dataset') at favorite.js:118</code><br><b>Запит:</b> <code>DELETE /uk/favorite/delete -&gt; не відправляється (у мережі лише GET /uk/favorite/addtofavorite)</code><br><b>Лог:</b> Error NullReferenceException у FavoriteController.Delete — <code>_id mqYlLqIB03u7H59Hfm7W</code>, <code>logstash9-2026.12.07</code></p>
 <p id="D4"><s>D4 — Послугу можна зберегти в обране</s> — знято: послуга = товар, так і задумано (01.12)</p>
 <h2>Питання</h2><p><code>questions.md</code>: Q7 (злиття кошиків) — відкрите.</p>
 <h2>Логи</h2><p>dyn Kibana, level:Error за весь прогін: 3 документи, жодного від MR.</p>

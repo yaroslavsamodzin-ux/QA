@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 // Звіт і коментар Jira з одного джерела: qa-toolkit/tasks/<KEY>/run.json
 //
-//   node qa-toolkit/run-report/build.js CMS-28449            → report.html, report.md, jira-comment.txt
-//   node qa-toolkit/run-report/build.js CMS-28449 --dev yurii → ще jira-comment-yurii.txt (лише його дефекти)
+//   node qa-toolkit/run-report/build.js CMS-28449            → report.html, report.md,
+//        dev-comment-<прогін>.txt (є відкриті баги), jira-comment.txt (усі погоджені кейси Passed)
+//   node qa-toolkit/run-report/build.js CMS-28449 --dev yurii → ще dev-comment-<прогін>-yurii.txt (лише його баги)
 //   node qa-toolkit/run-report/build.js CMS-28449 --check    → лише перевірка run.json, нічого не пише
 //
 // Перепрогін = новий запис у runs[] + новий results[] у кейсах, що проганялись. Файли
@@ -40,6 +41,7 @@ const cases = run.cases || [];
 const defects = run.defects || [];
 const groups = run.groups || [];
 const warnings = [];
+const skipped = [];
 
 for (const c of cases) {
   c.results = c.results || [];
@@ -70,7 +72,6 @@ if (flag('--check')) { report(); process.exit(warnings.length ? 1 : 0); }
 const counts = Object.fromEntries(STATUSES.map(s => [s, 0]));
 for (const c of cases) if (c.last) counts[c.last.status]++;
 const openD = defects.filter(d => d.status === 'open');
-const fixedNow = defects.filter(d => d.status === 'fixed' && d.fixedIn === latestRun?.id);
 const summaryLine = `Всього: ${cases.length} · ` + STATUSES.map(s => `${s}: ${counts[s]}`).join(' · ');
 const defLine = `Дефектів відкрито: ${openD.length}` + (openD.length ? ` (${sevCount(openD)})` : '') +
   ` · виправлено: ${defects.filter(d => d.status === 'fixed').length} · знято: ${defects.filter(d => d.status === 'withdrawn').length}`;
@@ -170,6 +171,12 @@ for (const d of defects) {
   h.push(`<h3 id="${esc(d.id)}">${esc(d.id)} (${esc(d.severity || '?')}) — ${inline(d.title)}${st}</h3>`);
   if (d.cases?.length) h.push(`<p>Кейси: ${d.cases.map(id => `<a href="#${esc(id)}">${esc(id)}</a>`).join(', ')}</p>`);
   if (d.status === 'open') h.push(`<p><b>Кроки:</b> ${inline(d.steps)}<br><b>Фактично:</b> ${inline(d.actual)}<br><b>Очікувано:</b> ${inline(d.expected)}</p>`);
+  if (d.status === 'open') {
+    const al = x => x == null ? [] : Array.isArray(x) ? x : [x];
+    const extra = [...al(d.console).map(e => `<b>Консоль:</b> <code>${esc(e)}</code>`), ...al(d.requests).map(e => `<b>Запит:</b> <code>${esc(e)}</code>`),
+      ...al(d.logs).map(l => typeof l === 'string' ? `<b>Лог:</b> ${inline(l)}` : `<b>Лог:</b> ${esc(l.level || 'Error')} ${inline(l.message || '')} — <code>_id ${esc(l.id)}</code>, <code>${esc(l.index)}</code>`)];
+    if (extra.length) h.push(`<p>${extra.join('<br>')}</p>`);
+  }
   for (const e of (d.evidence || []).filter(e => IMG.test(e) && !e.includes('*'))) h.push(figure(e, e));
 }
 if (run.questions) h.push(`<h2>Питання</h2>${block(run.questions)}`);
@@ -182,55 +189,83 @@ if (shots.length) { h.push(`<h2>Докази останнього прогону
 h.push('</main></body></html>');
 fs.writeFileSync(path.join(dir, 'report.html'), h.join('\n'), 'utf8');
 
-// ---------- jira-comment*.txt ----------
-// Формат — memory: feedback_jira_comment_passed_cases_txt + feedback_jira_comment_bugs_format.
-// Без стендів, дат і логів; єдина розмітка — *заголовок* над нумерованим списком; розділювач «->».
-function comment(dev) {
-  const forDev = x => !dev || !x.dev || x.dev === dev;
-  const out = []; let n = 0;
+// ---------- коментарі ----------
+// Два різні тексти з різними правилами — memory: feedback_jira_comment_passed_cases_txt, feedback_jira_comment_bugs_format.
+//  • jira-comment.txt — фінальний «що зроблено й як працює». Лише коли ВСІ погоджені кейси (усе, крім Skipped) — Passed.
+//    Тільки позитивні кейси; без стендів, дат, логів.
+//  • dev-comment-<прогін>[-<dev>].txt — розробнику, щоразу, коли є відкриті дефекти. Лише баги: кроки, фактично,
+//    очікувано, плюс консоль, запити й логи (_id/_index). Ім'я з id прогону — попередні не затираються.
+// Txt без розмітки, крім *заголовка* над нумерованим списком; розділювач «->».
+const clean = t => (t.join('\n') + '\n').replace(/\n{3,}/g, '\n\n').replace(/→/g, '->');
+const arr = x => x == null ? [] : Array.isArray(x) ? x : [x];
+const written = ['report.html', 'report.md'];
+const dev = opt('--dev');
+const forDev = (x, d) => !d || !x.dev || x.dev === d;
+
+const notPassed = cases.filter(c => c.last && c.last.status !== 'Passed' && c.last.status !== 'Skipped');
+if (!notPassed.length && cases.length) {
   const j = run.jira || {};
-  const intro = (dev && j.summaryByDev?.[dev]) || j.summary;
-  if (intro) out.push(intro, '');
-  const fixed = fixedNow.filter(forDev);
-  if (fixed.length) { out.push('*Виправлено*'); for (const d of fixed) out.push(`${++n}. ${d.fixedText || d.title}`); out.push(''); }
-  const open = openD.filter(forDev);
-  const typeTitle = { error: 'Помилки', subtask: 'Подзадачі' };
-  for (const t of [...new Set(open.map(d => d.type || 'error'))]) {
-    out.push(`*${typeTitle[t] || 'Дефекти'}*`);
-    for (const d of open.filter(d => (d.type || 'error') === t)) {
-      out.push(`${++n}. ${d.title} (${d.severity || '?'})${d.origin ? ` - ${d.origin}` : ''}`,
-        `Кроки: ${d.steps}`, `Фактично: ${d.actual}`, `Очікувано: ${d.expected}`, '');
-    }
-  }
-  const passed = cases.filter(c => c.last?.status === 'Passed' && c.jira !== false && forDev(c));
-  const order = [...groups.map(g => g.id), undefined];
+  const out = []; let n = 0;
+  if (j.summary) out.push(j.summary, ''); else warnings.push('jira.summary порожній — фінальний коментар без підсумку зверху');
+  const passed = cases.filter(c => c.last.status === 'Passed' && c.jira !== false);
   let headerDone = false;
-  for (const gid of order) {
+  for (const gid of [...groups.map(g => g.id), undefined]) {
     const list = passed.filter(c => c.group === gid);
     if (!list.length) continue;
     const g = groups.find(x => x.id === gid);
-    if (g) out.push(`*${g.title}*`);
-    else if (!headerDone) out.push('*Перевірено*');
+    if (g) out.push(`*${g.title}*`); else if (!headerDone) out.push('*Перевірено*');
     headerDone = true;
     for (const c of list) out.push(`${++n}. ${c.jira || `${c.title} -> ${c.expected || ''}`}`);
     out.push('');
   }
   if (j.outro) out.push(j.outro);
   out.push(j.attachments || 'Скріншоти й GIF — у вкладенні.');
-  const text = (out.join('\n') + '\n').replace(/\n{3,}/g, '\n\n').replace(/→/g, '->');
-  for (const [re, why] of [[/kibana|_id\b|logstash/i, 'логи'], [/foxtrot\.cloud|samodzin|dev_\d+|#\d{4,}/i, 'стенд або збірка']])
-    if (re.test(text.replace(/^Кроки:.*$/gm, ''))) warnings.push(`коментар${dev ? ` (${dev})` : ''}: схоже на ${why} поза «Кроки» — у коментарі їх не має бути`);
-  return text;
+  const text = clean(out);
+  for (const [re, why] of [[/kibana|_id\b|logstash/i, 'логи'], [/foxtrot\.cloud|samodzin|dev_\d+|#\d{4,}/i, 'стенд або збірку']])
+    if (re.test(text)) warnings.push(`jira-comment: схоже на ${why} — у фінальному коментарі їх не має бути`);
+  fs.writeFileSync(path.join(dir, 'jira-comment.txt'), text, 'utf8'); written.push('jira-comment.txt');
+} else {
+  const why = notPassed.map(c => `${c.id} ${c.last.status}`).join(', ');
+  skipped.push(`jira-comment.txt не згенеровано — ще не всі погоджені кейси Passed: ${why}`);
+  if (fs.existsSync(path.join(dir, 'jira-comment.txt'))) warnings.push('у папці лежить старий jira-comment.txt, а кейси вже не всі Passed — не публікувати його');
 }
-const written = ['report.html', 'report.md'];
-fs.writeFileSync(path.join(dir, 'jira-comment.txt'), comment(), 'utf8'); written.push('jira-comment.txt');
-const dev = opt('--dev');
-if (dev) { const f = `jira-comment-${dev}.txt`; fs.writeFileSync(path.join(dir, f), comment(dev), 'utf8'); written.push(f); }
+
+function devComment(d) {
+  const open = openD.filter(x => forDev(x, d));
+  if (!open.length) return null;
+  const out = []; let n = 0;
+  const intro = (d && latestRun.devSummaryByDev?.[d]) || latestRun.devSummary;
+  if (intro) out.push(intro, ''); else warnings.push(`runs[${latestRun.id}].devSummary порожній — коментар розробнику без вступу`);
+  const typeTitle = { error: 'Помилки', subtask: 'Подзадачі' };
+  for (const t of [...new Set(open.map(x => x.type || 'error'))]) {
+    out.push(`*${typeTitle[t] || 'Дефекти'}*`);
+    for (const x of open.filter(x => (x.type || 'error') === t)) {
+      out.push(`${++n}. ${x.title} (${x.severity || '?'})${x.origin ? ` - ${x.origin}` : ''}`,
+        `Кроки: ${x.steps}`, `Фактично: ${x.actual}`, `Очікувано: ${x.expected}`);
+      for (const e of arr(x.console)) out.push(`Консоль: ${e}`);
+      for (const e of arr(x.requests)) out.push(`Запит: ${e}`);
+      for (const l of arr(x.logs)) out.push(typeof l === 'string' ? `Лог: ${l}` :
+        `Лог: ${l.level || 'Error'} ${l.message || ''} (_id ${l.id}, _index ${l.index})`.replace(/\s+\(/, ' ('));
+      out.push('');
+    }
+  }
+  if (latestRun.devOutro) out.push(latestRun.devOutro);
+  out.push(latestRun.devAttachments || 'Скріншоти й GIF — у вкладенні.');
+  return clean(out);
+}
+if (latestRun) for (const d of dev ? [undefined, dev] : [undefined]) {
+  const text = devComment(d);
+  const f = `dev-comment-${latestRun.id}${d ? `-${d}` : ''}.txt`;
+  if (text) { fs.writeFileSync(path.join(dir, f), text, 'utf8'); written.push(f); }
+  else if (d) skipped.push(`${f} — відкритих дефектів для ${d} немає`);
+}
+if (!openD.length) skipped.push('dev-comment — відкритих дефектів немає');
 
 report();
 function report() {
   console.log(`${run.key}: ${summaryLineSafe()}`);
   if (!flag('--check')) console.log(`Записано в ${path.relative(process.cwd(), dir) || dir}: ${written.join(', ')}`);
+  for (const s of skipped) console.log(`  · ${s}`);
   if (warnings.length) { console.log(`\nПопередження (${warnings.length}):`); for (const w of warnings) console.log(`  - ${w}`); }
 }
 function summaryLineSafe() { const c = Object.fromEntries(STATUSES.map(s => [s, 0])); for (const x of cases) if (x.last) c[x.last.status]++; return `Всього: ${cases.length} · ` + STATUSES.map(s => `${s}: ${c[s]}`).join(' · '); }
