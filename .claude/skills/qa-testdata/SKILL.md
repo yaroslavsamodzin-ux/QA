@@ -6,6 +6,10 @@ allowed-tools: Bash(node qa-toolkit/testdata/*) Read Grep Glob
 
 # Граничні дані та прогін форм
 
+> **Потрібні не значення полів, а сутності** — товар з подарунком, «Разом дешевше», передзамовлення, комплект,
+> немає в наявності, акція з однією категорією, своє останнє замовлення? Це каталог з БД:
+> `python qa-toolkit/testdata/find.py list` (докладно — `qa-toolkit/testdata/finders/README.md`).
+
 Набори: `qa-toolkit/testdata/payloads.json` — `email`, `text`, `number`, `phone_ua`,
 `date`, `password`, `sanitization`, `url`, `filename`.
 Кожне значення має `expect`: `accept` (має пройти), `reject` (має відхилитись зі
