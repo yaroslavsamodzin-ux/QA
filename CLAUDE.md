@@ -99,11 +99,15 @@ Test-задач з `qa-toolkit/daily-checklists/prompt.md`), у `tasks/_done/` �
   **Personal Chrome**.
 - **Усі робочі задачі — тільки у Work Chrome:** Jira, GitLab, Kibana, тестові стенди.
   Там живуть потрібні сесії й доступи. Personal Chrome для роботи не використовувати.
-- `list_connected_browsers` повертає старі імена (`Browser 1` / `Browser 2`) і не дає
-  зіставити deviceId з назвою. Тому вибір робити через `switch_browser`: Ярослав
-  тисне **Connect** у потрібному вікні, і тулзи відповідають, який саме обрано.
-- Ознака, що обрано правильний: у Work Chrome `jira.entri.com.ua/browse/<KEY>`
-  відкривається без форми логіна. Якщо просить логін — обрано не той браузер.
+- Підключено три браузери: **Work Chrome**, **Stage** (VM через RDP, лише s.foxtrot.com.ua) і
+  **Personal Chrome**. `list_connected_browsers` показує їх як `Browser 1/2/3`, але `deviceId`
+  стабільний — таблиця id у пам'яті `reference_chrome_browser_device_ids.md`. На старті
+  браузерної роботи: `list_connected_browsers` → хто `inUse` → за потреби `select_browser`
+  з id Work Chrome. Id не збігся (перевстановили розширення) — `switch_browser`, Ярослав тисне
+  **Connect**, таблицю оновити.
+- «Jira відкривається без логіна» — **не** ознака Work Chrome: у Stage вона теж залогінена.
+  Ознаки, що ти не у Work: Jenkins просить логін, `<user>.foxtrot.cloud` не відкривається при
+  живому GitLab.
 
 ## Сповіщення на телефон
 
