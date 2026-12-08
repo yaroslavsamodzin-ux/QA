@@ -32,6 +32,13 @@ python qa-toolkit/testdata/find.py preorder -t stage --save qa-toolkit/tasks/<KE
 Перша колонка — `code` (код товару / id акції / id замовлення), друга — `title`. Параметри: `:limit`, `:'class'`.
 Перевірити на `-t dev` і `-t stage`, позитивний контроль — відомий випадок із минулої задачі.
 
+## Послуги до товару
+
+Зв'язок — **`product_services`** (`code` товару → `servicecode`, `groupid`, `pricefrom`/`priceto`); доступність по
+місту — **`services_availability`** (`code`, `city`, Київ = 38044); назви груп — `cc_services_group_`.
+`productsserviceslinks` порожня — хибний слід. Звірено з ПДП стейджу 08.12.2026 (NOKIA 6906571): усі послуги
+з Києвом на сторінці є, послуга без Києва — відсутня. Пошуковик — `with-services`.
+
 ## Константи (не з БД)
 
 | Що | Значення | Звідки |
@@ -44,6 +51,4 @@ python qa-toolkit/testdata/find.py preorder -t stage --save qa-toolkit/tasks/<KE
 
 ## Чого ще немає
 
-- **Товар з послугами** (МастерСервіс, встановлення): зв'язок товар → доступні послуги в БД не знайдено
-  (таблиць `cc_*service*` багато). Поки — з ПДП: фільтр лістингу `has_services`.
 - **Тестовий акаунт / кошик**: номер для входу — не в цьому файлі (див. пам'ять), кошик акаунта — `orderitems`.
