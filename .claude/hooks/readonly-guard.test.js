@@ -12,13 +12,20 @@
 const { execFileSync } = require('child_process');
 const path = require('path');
 
+const fs = require('fs');
+const os = require('os');
 const GUARD = path.join(__dirname, 'readonly-guard.js');
+// Тести мають свій стан вкладок — не засмічують робочий .state/tabs.json фейковими вкладками.
+const STATE = path.join(os.tmpdir(), `readonly-guard-test-${process.pid}.json`);
+process.on('exit', () => { try { fs.unlinkSync(STATE); } catch {} });
+const Q_JS = fs.readFileSync(path.join(__dirname, '..', '..', 'qa-toolkit', 'kibana', 'q.js'), 'utf8');
 
 /** Повертає permissionDecision або 'pass', якщо хук не втрутився. */
 function ask(toolName, toolInput) {
   const out = execFileSync(process.execPath, [GUARD], {
     input: JSON.stringify({ tool_name: toolName, tool_input: toolInput }),
     encoding: 'utf8',
+    env: { ...process.env, READONLY_GUARD_STATE: STATE },
   });
   if (!out.trim()) return 'pass';
   return JSON.parse(out).hookSpecificOutput.permissionDecision;
@@ -87,6 +94,63 @@ expect('MCP читає задачу', ask('mcp__atlassian__getJiraIssue', {}), '
 expect('MCP шукає', ask('mcp__atlassian__searchJiraIssuesUsingJql', {}), 'pass');
 expect('MCP список MR', ask('mcp__gitlab__list_merge_requests', {}), 'pass');
 expect('чужий MCP не чіпаємо', ask('mcp__dataviz__render_chart', {}), 'pass');
+
+// ── Kibana: лише рев'ювлений q.js і виклики __q з JSON-аргументами ─────
+const js = (tabId, text) => ask(chrome('javascript_tool'), { tabId, action: 'javascript_exec', text });
+expect('q.js дослівно', js(3, Q_JS), 'pass');
+expect('q.js з CRLF і відступами', js(3, '  ' + Q_JS.replace(/\n/g, '\r\n') + '\n'), 'pass');
+expect('q.js + дописаний рядок', js(3, Q_JS + '\nfetch("/api/saved_objects/x",{method:"DELETE"})'), 'deny');
+expect('q.js зі зміненим рядком', js(3, Q_JS.replace("'/_count'", "'/_delete_by_query'")), 'deny');
+expect('__q.errors(JSON)', js(3, 'JSON.stringify(await window.__q.errors({"from":"now-15m"}))'), 'pass');
+expect('__q.docs(JSON) без stringify', js(3, 'await __q.docs({"from":"2026-12-08T10:00:00+02:00","size":5})'), 'pass');
+expect('__q.count(два аргументи)', js(3, 'await window.__q.count("logstash9-*", {"query":{"match_all":{}}})'), 'pass');
+expect('__q з кодом в аргументі', js(3, 'await __q.errors({from: (fetch("/x"), "now-1h")})'), 'deny');
+expect('__q з JS-обʼєктом (не JSON)', js(3, "await __q.errors({from:'now-1h'})"), 'deny');
+expect('невідомий метод __q', js(3, 'await __q.delete({"id":1})'), 'deny');
+expect('ланцюжок після виклику', js(3, 'await __q.errors({"from":"now-1h"}); fetch("/x")'), 'deny');
+expect('q.js у Jira не діє', js(7, Q_JS), 'deny');
+
+// ── browser_batch: кожен крок як окремий виклик ───────────────────────────
+const batch = (actions) => ask(chrome('browser_batch'), { actions });
+expect('пачка: JS у Jira', batch([{ name: 'javascript_tool', input: { tabId: 7, text: '1' } }]), 'deny');
+expect('пачка: скрін у Jira', batch([{ name: 'computer', input: { tabId: 7, action: 'screenshot' } }]), 'pass');
+expect('пачка: клік у GitLab', batch([{ name: 'computer', input: { tabId: 5, action: 'left_click' } }]), 'ask');
+expect('пачка: клік + JS у Jira → найсуворіше', batch([
+  { name: 'computer', input: { tabId: 7, action: 'left_click' } },
+  { name: 'javascript_tool', input: { tabId: 7, text: '1' } }]), 'deny');
+expect('пачка: Jira → стенд, далі JS', batch([
+  { name: 'navigate', input: { tabId: 21, url: 'https://jira.entri.com.ua/browse/CMS-1' } },
+  { name: 'navigate', input: { tabId: 21, url: 'https://samodzin.foxtrot.cloud/uk/' } },
+  { name: 'javascript_tool', input: { tabId: 21, text: '1' } }]), 'pass');
+expect('…і перехід запамʼятався', ask(chrome('javascript_tool'), { tabId: 21, text: '1' }), 'pass');
+expect('пачка: стенд → Jira, далі JS', batch([
+  { name: 'navigate', input: { tabId: 22, url: 'https://samodzin.foxtrot.cloud/uk/' } },
+  { name: 'navigate', input: { tabId: 22, url: 'https://jira.entri.com.ua/browse/CMS-1' } },
+  { name: 'javascript_tool', input: { tabId: 22, text: '1' } }]), 'deny');
+expect('…і перехід запамʼятався', ask(chrome('javascript_tool'), { tabId: 22, text: '1' }), 'deny');
+expect('пачка: повна назва mcp__', batch([{ name: 'mcp__claude-in-chrome__file_upload', input: { tabId: 7 } }]), 'deny');
+
+// ── памʼять вкладок: витісняються найстаріші, а не найменші номери ────────
+for (let i = 0; i < 45; i++) ask(chrome('navigate'), { url: `https://s${i}.foxtrot.cloud/`, tabId: 900000000 + i });
+ask(chrome('navigate'), { url: 'http://foxtrot01-stage-kibana.foxtrot.local/app/discover', tabId: 456 });
+for (let i = 45; i < 50; i++) ask(chrome('navigate'), { url: `https://s${i}.foxtrot.cloud/`, tabId: 900000000 + i });
+expect('мала вкладка (Stage) не витіснена', ask(chrome('javascript_tool'), { tabId: 456, text: '1' }), 'deny');
+
+
+// ── navigate без tabId: номер вкладки — лише у відповіді, ловимо в PostToolUse ──
+const post = (toolName, toolInput, toolResponse) => execFileSync(process.execPath, [GUARD], {
+  input: JSON.stringify({ hook_event_name: 'PostToolUse', tool_name: toolName, tool_input: toolInput, tool_response: toolResponse }),
+  encoding: 'utf8', env: { ...process.env, READONLY_GUARD_STATE: STATE } });
+post(chrome('navigate'), { url: 'http://foxtrot01-dev-dyn-kibana-g.foxtrot.cloud/app/discover' },
+  [{ type: 'text', text: 'Navigated to http://foxtrot01-dev-dyn-kibana-g.foxtrot.cloud/app/discover\n\nTab Context:\n- Executed on tabId: 636047186' }]);
+expect('PostToolUse запамʼятав вкладку', js(636047186, '1'), 'deny');
+expect('PostToolUse нічого не вирішує', post(chrome('navigate'), { url: 'https://jira.entri.com.ua/' }, 'Executed on tabId: 5').trim(), '');
+// ── запис на невідомій вкладці — за останнім переходом ──
+ask(chrome('navigate'), { url: 'https://jira.entri.com.ua/browse/CMS-2' });
+expect('JS на невідомій після Jira', js(777, '1'), 'deny');
+expect('клік на невідомій — як раніше', ask(chrome('computer'), { tabId: 777, action: 'left_click' }), 'pass');
+ask(chrome('navigate'), { url: 'https://samodzin.foxtrot.cloud/uk/' });
+expect('JS на невідомій після стенда', js(778, '1'), 'pass');
 
 // ── вивід ─────────────────────────────────────────────────────────────────
 let failed = 0;

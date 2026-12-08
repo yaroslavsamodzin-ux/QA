@@ -27,7 +27,7 @@ const path = require('path');
 
 const HERE = __dirname;
 const CONFIG_PATH = path.join(HERE, 'readonly-guard.config.json');
-const STATE_PATH = path.join(HERE, '.state', 'tabs.json');
+const STATE_PATH = process.env.READONLY_GUARD_STATE || path.join(HERE, '.state', 'tabs.json'); // тести — свій файл
 
 /** Інструменти, що тільки читають сторінку — крізь них нічого не змінюється. */
 const READ_ONLY_TOOLS = new Set([
@@ -92,15 +92,24 @@ function loadState() {
   return (state && typeof state === 'object') ? state : {};
 }
 
-function rememberTab(tabId, url) {
-  if (!url) return;
+// Записи: { "<tabId>": { u: url, t: мс } }. Обрізаємо 40 НАЙСТАРІШИХ за часом: числові ключі обʼєкта JS
+// сортує за зростанням, тож «перші ключі» = найменші номери вкладок (Stage-браузер, тести), а не найстаріші.
+// Старий формат (рядок-url) читається як найстаріший.
+function tabUrl(rec) { return typeof rec === 'string' ? rec : rec && rec.u; }
+
+function rememberTabs(pairs) {
+  pairs = pairs.filter(([, url]) => url);
+  if (!pairs.length) return;
   const state = loadState();
-  if (tabId !== undefined && tabId !== null) state[String(tabId)] = url;
-  state.__last = url;
-  // Не даємо файлу рости нескінченно: лишаємо 40 останніх вкладок.
+  let t = Date.now();
+  for (const [tabId, url] of pairs) {
+    if (tabId !== undefined && tabId !== null) state[String(tabId)] = { u: url, t: t++ };
+    state.__last = url;
+  }
   const keys = Object.keys(state).filter((k) => k !== '__last');
   if (keys.length > 40) {
-    for (const k of keys.slice(0, keys.length - 40)) delete state[k];
+    const age = (k) => (typeof state[k] === 'object' && state[k] ? state[k].t || 0 : 0);
+    keys.sort((x, y) => age(x) - age(y)).slice(0, keys.length - 40).forEach((k) => delete state[k]);
   }
   try {
     fs.mkdirSync(path.dirname(STATE_PATH), { recursive: true });
@@ -114,16 +123,22 @@ function rememberTab(tabId, url) {
  * Який хост зачіпає виклик. Спершу явний url, далі — запамʼятана вкладка.
  * `__last` свідомо НЕ використовуємо для рішення: у паралельних вкладках він бреше.
  */
-function resolveHost(toolInput) {
+function resolveHost(toolInput, overlay = {}) {
   const direct = hostOf(toolInput.url);
   if (direct) return { host: direct, certain: true };
 
   const tabId = toolInput.tabId ?? toolInput.tab_id;
   if (tabId !== undefined && tabId !== null) {
-    const known = hostOf(loadState()[String(tabId)]);
+    const known = hostOf(overlay[String(tabId)] || tabUrl(loadState()[String(tabId)]));
     if (known) return { host: known, certain: true };
   }
   return { host: null, certain: false };
+}
+
+/** Для запису (JS, вкладення) на невідомій вкладці — останній відомий перехід: гірше, що буде, — зайвий deny на стенді. */
+function lastHost(overlay = {}) {
+  const o = Object.values(overlay);
+  return hostOf(o.length ? o[o.length - 1] : loadState().__last);
 }
 
 // ── класифікація хоста ──────────────────────────────────────────────────────
@@ -219,6 +234,19 @@ function main() {
   const fullName = payload.tool_name || '';
   const toolInput = payload.tool_input || {};
 
+  // PostToolUse: navigate / tabs_create без tabId відкривають вкладку самі — її номер є лише у відповіді
+  // («Executed on tabId: N»). Без цього така вкладка лишалась невідомою, а невідому PreToolUse пропускає.
+  if (payload.hook_event_name === 'PostToolUse') {
+    const tool = fullName.replace(/^mcp__claude-in-chrome__/, '');
+    if (tool === 'navigate' || tool === 'tabs_create_mcp') {
+      const resp = typeof payload.tool_response === 'string' ? payload.tool_response : JSON.stringify(payload.tool_response || '');
+      const m = /Executed on tabId:\s*(\d+)/.exec(resp) || /"tabId"\s*:\s*(\d+)/.exec(resp);
+      const id = toolInput.tabId ?? toolInput.tab_id ?? (m && m[1]);
+      if (id !== undefined && id !== null && hostOf(toolInput.url)) rememberTabs([[id, toolInput.url]]);
+    }
+    process.exit(0);
+  }
+
   // PowerShell — окремий інструмент із тим самим полем `command`. На Windows він
   // основний, тому матчити лише Bash означало б лишити двері відчиненими.
   if (fullName === 'Bash' || fullName === 'PowerShell') {
@@ -232,45 +260,99 @@ function main() {
   }
   const tool = fullName.slice('mcp__claude-in-chrome__'.length);
 
-  // navigate / tabs_create — самі по собі читання, але це наше єдине джерело
-  // знання про те, що у вкладці лежить. Запамʼятовуємо і пропускаємо.
+  // Пачка дій: кожен крок — як окремий виклик, переходи всередині пачки враховуються для наступних кроків
+  // і запамʼятовуються. Рішення — найсуворіше: deny > ask > пропустити. Раніше пачка проходила без перевірки.
+  if (tool === 'browser_batch') {
+    const overlay = {};
+    const navs = [];
+    let worst = null;
+    for (const [i, item] of (toolInput.actions || []).entries()) {
+      const name = String((item && item.name) || '').replace(/^mcp__claude-in-chrome__/, '');
+      const input = (item && item.input) || {};
+      if (name === 'navigate' || name === 'tabs_create_mcp') {
+        const tabId = input.tabId ?? input.tab_id;
+        if (tabId !== undefined && tabId !== null && hostOf(input.url)) overlay[String(tabId)] = input.url;
+        navs.push([tabId, input.url]);
+        continue;
+      }
+      const d = decideChrome(name, input, config, overlay);
+      if (d && (!worst || RANK[d.decision] > RANK[worst.decision])) worst = { ...d, reason: `крок ${i + 1} (${name}): ${d.reason}` };
+    }
+    rememberTabs(navs);
+    respond(worst && worst.decision, worst && worst.reason);
+  }
+
   if (tool === 'navigate' || tool === 'tabs_create_mcp') {
-    rememberTab(toolInput.tabId ?? toolInput.tab_id, toolInput.url);
+    rememberTabs([[toolInput.tabId ?? toolInput.tab_id, toolInput.url]]);
     respond(null);
   }
 
-  if (READ_ONLY_TOOLS.has(tool)) respond(null);
+  const d = decideChrome(tool, toolInput, config, {});
+  respond(d && d.decision, d && d.reason);
+}
 
-  const { host } = resolveHost(toolInput);
+const RANK = { ask: 1, deny: 2 };
+
+// ── дозволений скрипт у Kibana ──────────────────────────────────────────────
+// Довільний JS на readonly-хостах заборонений. Виняток — дослівно файл з allowedScripts (його рев'ювлено: він
+// лише читає) і виклик його обʼєкта, де аргументи — чистий JSON, тобто дані, а не код.
+
+const norm = (t) => String(t || '').replace(/\r/g, '').split('\n').map((l) => l.replace(/\s+$/, '')).join('\n').trim();
+
+function allowedScript(text, label, config) {
+  for (const a of config.allowedScripts || []) {
+    if (a.label !== label) continue;
+    let file;
+    try { file = fs.readFileSync(path.join(HERE, '..', '..', a.file), 'utf8'); } catch { continue; }
+    if (norm(text) === norm(file)) return `дослівно ${a.file}`;
+    // Розгортаємо обгортки явно: [await] [JSON.stringify(] [await] [window.]G.метод(<JSON>) [)] [;]
+    let t = norm(text).replace(/;\s*$/, '').replace(/^await\s+/, '');
+    const sm = /^JSON\.stringify\(([\s\S]*)\)$/.exec(t);
+    if (sm) t = sm[1].trim().replace(/^await\s+/, '');
+    const m = new RegExp('^(?:window\\.)?' + a.global + '\\.(' + (a.methods || []).join('|') + ')\\(([\\s\\S]*)\\)$').exec(t);
+    if (!m) continue;
+    try { JSON.parse('[' + m[2] + ']'); } catch { continue; } // аргументи — лише JSON: рядок, число, обʼєкт, масив
+    return `${a.global}.${m[1]}(JSON)`;
+  }
+  return null;
+}
+
+function decideChrome(tool, toolInput, config, overlay) {
+  if (READ_ONLY_TOOLS.has(tool)) return null;
+
+  let { host } = resolveHost(toolInput, overlay);
+  if (!host && WRITE_TOOLS.has(tool)) host = lastHost(overlay);
   const entry = classify(host, config);
-  if (!entry || entry.mode === 'off') respond(null);
+  if (!entry || entry.mode === 'off') return null;
 
   const label = entry.label || entry.match;
 
   if (WRITE_TOOLS.has(tool)) {
+    if (tool === 'javascript_tool' && allowedScript(toolInput.text ?? toolInput.code, label, config)) return null;
     const mode = config.uploadsAndScripts === 'ask' ? 'ask' : 'deny';
-    respond(mode,
+    return { decision: mode, reason:
       `${tool} на ${label} (${host}) — це запис у зовнішню систему. `
       + 'Читати сторінку треба через read_page / get_page_text. '
-      + 'CLAUDE.md: у Jira, GitLab і Kibana — тільки читання.');
+      + (label === 'Kibana' ? 'Логи — лише qa-toolkit/kibana/q.js дослівно і виклики window.__q.*(<JSON>). ' : '')
+      + 'CLAUDE.md: у Jira, GitLab і Kibana — тільки читання.' };
   }
 
   if (INTERACTION_TOOLS.has(tool)) {
     // Скріншот і zoom — читання: пропускаємо без підтвердження на будь-якому хості.
-    if (tool === 'computer' && CAPTURE_ACTIONS.has(toolInput.action)) respond(null);
+    if (tool === 'computer' && CAPTURE_ACTIONS.has(toolInput.action)) return null;
     if (entry.mode === 'deny') {
-      respond('deny',
+      return { decision: 'deny', reason:
         `Взаємодія зі сторінкою ${label} (${host}) заблокована режимом "deny". `
         + 'Читай через read_page / get_page_text; змінити режим — '
-        + '.claude/hooks/readonly-guard.config.json.');
+        + '.claude/hooks/readonly-guard.config.json.' };
     }
-    respond('ask',
+    return { decision: 'ask', reason:
       `${label} (${host}) — система «тільки читання». Дія ${tool} допустима, `
       + 'лише якщо це читання: розгорнути опис, відкрити вкладку, ввести запит у Kibana. '
-      + 'Якщо це коментар, статус, лейбл, апрув чи збереження — відмов.');
+      + 'Якщо це коментар, статус, лейбл, апрув чи збереження — відмов.' };
   }
 
-  respond(null);
+  return null;
 }
 
 main();

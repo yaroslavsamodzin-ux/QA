@@ -1,4 +1,14 @@
-# kibana — помилки за період тестування з `_id` і `_index`
+# Kibana
+
+## `q.js` — логи прямо у вкладці Kibana (основний шлях)
+
+Єдиний скрипт, який hook пускає в Kibana: вставити вміст `q.js` дослівно в `javascript_tool`, далі виклики
+`JSON.stringify(await window.__q.errors({"from":"now-1h"}))` / `__q.docs({...})` з аргументами-JSON. Лише читання
+(`_search`, `_count`, `_mapping` через console proxy). Свій dyn-стенд — фільтр `fields.LogType.keyword` =
+`site-foxtrot-<user>`. Подробиці й приклади — skill `qa-watch`, розділ «Як дивитись Kibana дешево».
+
+## `discover.js` — запасний шлях без скриптів
+
 
 Kibana Error перед кожним звітом — обов'язковий крок. Скрипт прибирає ручну частину: збирає URL
 Discover з правильним часом і колонками, а текст сторінки розбирає в таблицю доказів.

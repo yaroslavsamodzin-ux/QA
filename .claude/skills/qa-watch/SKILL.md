@@ -97,25 +97,34 @@ description: Мовчазний напарник під час ручного ex
   взагалі: серверний NullReference, 502 на зовнішній ендпойнт, відсутні стікери —
   усе це дає UI без жодної помилки. Тік лише по консолі їх не ловить.
 
-### Як дивитись Kibana дешево
+### Як дивитись Kibana дешево — `qa-toolkit/kibana/q.js`
 
-Не тягнути документи — брати агрегацію за вікно з попереднього тіка й порівнювати
-набір `messageTemplate` з тим, що було:
+Не тягнути документи — брати агрегацію за вікно з попереднього тіка й порівнювати набір шаблонів. Hook пускає
+`javascript_tool` у Kibana **лише** у двох формах (`allowedScripts` у `readonly-guard.config.json`):
+
+1. **Встановлення** — вміст `qa-toolkit/kibana/q.js` **дослівно** (прочитати файл і вставити як є, без правок).
+   Повертає `installed` / `already`. Після переходу сторінки Kibana `__q` зникає — встановити знову.
+2. **Виклик** — `JSON.stringify(await window.__q.<метод>(<аргументи>))`, де аргументи — **чистий JSON**
+   (подвійні лапки, без змінних і виразів). `{from:'now-1h'}` hook відхилить — треба `{"from":"now-1h"}`.
 
 ```js
-__q({size:0,
- query:{bool:{filter:[
-   {range:{'@timestamp':{gte:'now-<інтервал тіка>'}}},
-   {term:{level:'Error'}}]}},                       // ← див. пастку нижче
- aggs:{tpl :{terms:{field:'messageTemplate.keyword',    size:15}},
-       path:{terms:{field:'fields.RequestPath.keyword', size:15}},
-       lt  :{terms:{field:'fields.LogType.keyword',     size:10}}}})
+JSON.stringify(await window.__q.errors({"from":"now-10m"}))
+// → {total, tpl:[[шаблон, n]…], path:[[RequestPath, n]…], lt:[[LogType, n]…]}  — лише level Error
+JSON.stringify(await window.__q.errors({"from":"now-10m","filter":[{"term":{"fields.LogType.keyword":"site-foxtrot-samodzin"}}]}))
+JSON.stringify(await window.__q.docs({"from":"2026-12-08T10:00:00+02:00","size":10,"filter":[…]}))
+// → [{_id, _index, t, path, msg}] — для звіту й багу
 ```
 
-Сигналити, коли: зʼявився **новий** `messageTemplate`; знайомий шаблон стрибнув у
-рази; вигулькнув новий `RequestPath` або `LogType`. Решта — рядок-пульс числом.
-`__q` заводиться один раз на сесію у вкладці Kibana (`javascript_tool`), далі
-перевикористовується.
+- **Свій стенд** — `fields.LogType.keyword` = `site-foxtrot-<user>` / `api-main-<user>` (dyn Kibana спільна).
+- **Фон стікерів** відсікати: `{"bool":{"must_not":{"match_phrase":{"messageTemplate":"Sticker is absent"}}}}`.
+- **Нуль — перевіряй:** прибери один фільтр і переконайся, що без нього документи є.
+- `errors()` сам фільтрує `level`/`level.keyword` = Error (мапінг різний у кластерах — див. нижче).
+- Новий метод у `q.js` = новий дослівний текст: поправ тести `.claude/hooks/readonly-guard.test.js` і покажи
+  Ярославу диф — файл лише читає, і так має лишатись.
+
+Сигналити, коли: зʼявився **новий** шаблон у `tpl`; знайомий стрибнув у рази; вигулькнув новий `path` або `lt`.
+Решта — рядок-пульс числом. Не вийшло встановити (сторінка не Kibana, мережа) — запасний шлях: Discover-URL з
+абсолютним `from` + `get_page_text` (`qa-toolkit/kibana/discover.js`).
 
 ### Рівні логів: помилка — це тільки `Error`
 
@@ -157,13 +166,8 @@ __q({size:0,
   якщо потрібен;
 - у файлі доказів ставити примітку, у якій зоні наведені значення.
 
-Перевірити фактичну зону одним рядком у вкладці Kibana:
-
-```js
-Intl.DateTimeFormat().resolvedOptions().timeZone            // зона браузера
-await fetch('/api/kibana/settings').then(r=>r.json())        // dateFormat:tz
-new Date(doc._source['@timestamp']).toLocaleString('uk-UA')  // як покаже Discover
-```
+`__q.docs` віддає сирий `@timestamp` з офсетом — його й пиши, з поміткою зони. Довільний JS у Kibana (як-от
+перевірка `Intl…timeZone`) hook не пустить — зона Chrome Ярослава відома: Europe/Warsaw.
 
 Не міняти `dateFormat:tz` самому — це запис у зовнішню систему. Якщо заважає,
 запропонувати Ярославу виставити `Europe/Kiev` у Advanced Settings руками.
@@ -181,8 +185,7 @@ new Date(doc._source['@timestamp']).toLocaleString('uk-UA')  // як покаж�
 Тому перед першим фільтром по рівню перевіряти мапінг і не вірити нулю:
 
 ```js
-await fetch('/api/console/proxy?path=logstash9-<дата>%2F_mapping%2Ffield%2Flevel&method=GET',
-            {method:'POST',headers:{'kbn-xsrf':'true','x-elastic-internal-origin':'Kibana'}})
+JSON.stringify(await window.__q.mapping("logstash9-*", "level"))
 ```
 
 Те саме стосується інших полів: `fields.LogType` — text, тому агрегація йде через

@@ -11,6 +11,11 @@
   "_comment_uploads": "Завантаження файлів і виконання JS на readonly-хостах. Колатералу нема: читати Jira/GitLab можна через read_page і get_page_text.",
   "uploadsAndScripts": "deny",
 
+  "_comment_allowed": "Єдиний виняток з uploadsAndScripts: дослівний текст рев'ювленого файлу (він лише читає) і виклики його глобального обʼєкта з аргументами-JSON. Новий файл сюди — лише після рев'ю Ярослава.",
+  "allowedScripts": [
+    { "label": "Kibana", "file": "qa-toolkit/kibana/q.js", "global": "__q", "methods": ["errors", "docs", "search", "count", "mapping"] }
+  ],
+
   "_comment_mcp": "MCP-сервери зовнішніх систем. Якщо колись зʼявиться робочий конектор до Jira чи GitLab, його тулзи пишуть напряму — повз браузер і повз шелл. Тому охорона вмикається наперед: усе, що не є явним читанням, блокується. Додати новий сервер = дописати рядок сюди; matcher у settings.json уже ловить будь-який mcp__*.",
   "mcpExternalServers": ["atlassian", "jira", "confluence", "gitlab", "bitbucket", "github", "kibana", "elastic"],
 
