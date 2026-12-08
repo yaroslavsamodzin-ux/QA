@@ -34,6 +34,11 @@ python qa-toolkit/testdata/find.py preorder -t stage --save qa-toolkit/tasks/<KE
 Перша колонка — `code` (код товару / id акції / id замовлення), друга — `title`. Параметри: `:limit`, `:'class'`.
 Перевірити на `-t dev` і `-t stage`, позитивний контроль — відомий випадок із минулої задачі.
 
+## Ідеальний комплект
+
+Зв'язок — `linksobjectandobject` з типом `linkstypes.uniquename = 'perfect_set'` (головний товар → пов'язаний).
+На ПДП — блок `#perfectSet`. Пошуковик — `perfect-set` (запит Ярослава, 08.12.2026).
+
 ## Послуги до товару
 
 Зв'язок — **`product_services`** (`code` товару → `servicecode`, `groupid`, `pricefrom`/`priceto`); доступність по
