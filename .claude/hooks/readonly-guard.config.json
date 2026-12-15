@@ -16,7 +16,19 @@
     { "label": "Kibana", "file": "qa-toolkit/kibana/q.js", "global": "__q", "methods": ["errors", "docs", "search", "count", "mapping"] }
   ],
 
-  "_comment_mcp": "MCP-сервери зовнішніх систем. Якщо колись зʼявиться робочий конектор до Jira чи GitLab, його тулзи пишуть напряму — повз браузер і повз шелл. Тому охорона вмикається наперед: усе, що не є явним читанням, блокується. Додати новий сервер = дописати рядок сюди; matcher у settings.json уже ловить будь-який mcp__*.",
+  "_comment_kibana_queries": "Виняток для curl: пошук логів через Kibana Console proxy — POST, але лише читання (ключі Kibana теж read-only). Пропускається тільки один curl з буквальним URL <kibana>/api/console/proxy?path=<індекс>/<endpoint>&method=<M>, де endpoint і метод — з reads. Решта POST/PUT/DELETE у Kibana блокується. Прибрати виняток = видалити цей блок.",
+  "allowedKibanaQueries": {
+    "endpoint": "/api/console/proxy",
+    "reads": {
+      "_search":     ["GET", "POST"],
+      "_count":      ["GET", "POST"],
+      "_field_caps": ["GET", "POST"],
+      "_mapping":    ["GET"],
+      "_doc":        ["GET"]
+    }
+  },
+
+  "_comment_mcp":"MCP-сервери зовнішніх систем. Якщо колись зʼявиться робочий конектор до Jira чи GitLab, його тулзи пишуть напряму — повз браузер і повз шелл. Тому охорона вмикається наперед: усе, що не є явним читанням, блокується. Додати новий сервер = дописати рядок сюди; matcher у settings.json уже ловить будь-який mcp__*.",
   "mcpExternalServers": ["atlassian", "jira", "confluence", "gitlab", "bitbucket", "github", "kibana", "elastic"],
 
   "_comment_mcp_reads": "Дієслова читання. Тулза, чиє імʼя не містить жодного з них, вважається записом і блокується — навмисно fail-closed.",

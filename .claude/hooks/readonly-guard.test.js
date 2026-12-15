@@ -68,6 +68,28 @@ expect('POST у Jira', bash('curl -X POST https://jira.entri.com.ua/rest/api/2/i
 expect('GET у Jira', bash('curl https://jira.entri.com.ua/browse/CMS-1'), 'pass');
 expect('POST на стенд', bash('curl -X POST https://yaroslav.foxtrot.cloud/api/cart -d id=1'), 'pass');
 expect('git status', bash('git status --short'), 'pass');
+
+// ── Kibana: пошук через console proxy — читання, решта POST — ні ──────────
+const KB = 'http://foxtrot01-dev-dyn-kibana-g.foxtrot.cloud';
+const kq = (q, extra = '') => bash(`curl -s -X POST -H 'kbn-xsrf: x' "${KB}/api/console/proxy?${q}" ${extra}`);
+expect('Kibana _count', kq('path=logstash-*/_count&method=GET'), 'pass');
+expect('Kibana _search з тілом', kq('path=logstash-*%2C-logstash9-*/_search&method=POST', `-H 'Content-Type: application/json' -d '{"size":1}'`), 'pass');
+expect('Kibana _search ?size', kq('path=logstash-*/_search?size=5&method=GET'), 'pass');
+expect('Kibana _doc за id', kq('path=logstash-2026.12.15/_doc/AbC-12_x&method=GET'), 'pass');
+expect('Kibana _mapping', kq('path=logstash-*/_mapping&method=GET'), 'pass');
+expect('Kibana _doc PUT', kq('path=logstash-x/_doc/1&method=PUT', `-d '{}'`), 'deny');
+expect('Kibana _mapping POST', kq('path=logstash-*/_mapping&method=POST'), 'deny');
+expect('Kibana _delete_by_query', kq('path=logstash-*/_delete_by_query&method=POST', `-d '{}'`), 'deny');
+expect('Kibana _bulk', kq('path=_bulk&method=POST', `-d @x`), 'deny');
+expect('Kibana _security', kq('path=_security/api_key&method=GET'), 'deny');
+expect('Kibana зайвий параметр', kq('path=logstash-*/_count&method=GET&x=1'), 'deny');
+expect('Kibana saved_objects', bash(`curl -X POST "${KB}/api/saved_objects/search" -d '{}'`), 'deny');
+expect('Kibana URL у змінній', bash(`B=${KB}; curl -X POST "$B/api/console/proxy?path=logstash-*/_count&method=GET"`), 'deny');
+expect('Kibana пошук + запис', bash(`curl -X POST "${KB}/api/console/proxy?path=logstash-*/_count&method=GET" && curl -X POST "${KB}/api/data_views/data_view" -d '{}'`), 'deny');
+expect('Kibana два URL в одному curl', bash(`curl -X POST "${KB}/api/console/proxy?path=logstash-*/_count&method=GET" "${KB}/api/data_views/data_view" -d '{}'`), 'deny');
+expect('Kibana --next', bash(`curl -X POST "${KB}/api/console/proxy?path=logstash-*/_count&method=GET" --next -X DELETE x`), 'deny');
+expect('Kibana -d після URL з &', bash(`curl "${KB}/api/saved_objects/x?a=1&b=2" -d '{}'`), 'deny');
+expect('Jira -d після URL з &', bash(`curl "https://jira.entri.com.ua/rest/api/2/issue?a=1&b=2" -d @c.json`), 'deny');
 expect('playwright', bash('npx playwright test'), 'pass');
 
 // ── головна регресія: шаблон як ДАНІ, а не як команда ─────────────────────

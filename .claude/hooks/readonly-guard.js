@@ -175,10 +175,76 @@ const BASH_WRITE_PATTERNS = [
   { re: new RegExp(CMD_START + String.raw`(?:Invoke-WebRequest|Invoke-RestMethod|iwr|irm)\b[^|;&]*-(?:Body|InFile|Form)\b`, 'i'), what: 'PowerShell-запит з тілом' },
 ];
 
+/**
+ * Ділить команду на окремі команди за ; & | перенесенням рядка, $( і ` — але не всередині лапок
+ * (у URL `?path=...&method=GET` амперсанд — дані). Повертає й «замасковану» копію кожної команди,
+ * де роздільники всередині лапок замінені пробілом: шаблони з [^|;&]* тоді не спотикаються об URL.
+ */
+function splitCommands(command) {
+  const out = [];
+  let cur = '', masked = '', q = null;
+  const push = () => { if (cur.trim()) out.push({ raw: cur.trim(), masked: masked.trim() }); cur = ''; masked = ''; };
+  for (let i = 0; i < command.length; i++) {
+    const c = command[i];
+    if (q) {
+      if (c === q) q = null;
+      else if (c === '\\' && q === '"' && i + 1 < command.length) { cur += c + command[i + 1]; masked += '  '; i++; continue; }
+      cur += c; masked += /[;|&\n`]/.test(c) ? ' ' : c;
+      continue;
+    }
+    if (c === '"' || c === "'") { q = c; cur += c; masked += c; continue; }
+    if (/[;|&\n`]/.test(c) || (c === '$' && command[i + 1] === '(')) { push(); if (c === '$') i++; continue; }
+    cur += c; masked += c;
+  }
+  push();
+  return out;
+}
+
+/**
+ * Виняток для Kibana: пошук логів через `POST /api/console/proxy?path=<індекс>/_search&method=GET`.
+ * Пропускаємо, лише якщо команда — один curl з ОДНИМ буквальним URL (не "$VAR" — його не перевірити),
+ * шлях проксі з конфігу, у query лише path і method, а path — читання індексу з білого списку.
+ * Ключ Kibana — read-only, тож це другий шар; перший — тут.
+ */
+function isAllowedKibanaQuery(raw, config) {
+  const rule = config.allowedKibanaQueries;
+  if (!rule || !rule.endpoint || !rule.reads) return false;
+  if (!/^curl\s/.test(raw)) return false;
+  // Опції, що підміняють запит або шлють кілька: конфіг з файла, --next, вивантаження файла, форма.
+  if (/\s(?:-K|--config|--next|-:|-T|--upload-file|-F|--form|--form-string|--url|--request-target|--connect-to|--resolve)\b/.test(raw)) return false;
+  const x = /\s(?:-X|--request)\s*['"]?([A-Za-z]+)/.exec(raw);
+  if (x && !/^(?:GET|POST)$/i.test(x[1])) return false;
+
+  const urls = raw.match(/https?:\/\/[^\s"'\\]+/g) || [];
+  if (urls.length !== 1) return false;
+  let u;
+  try { u = new URL(urls[0]); } catch { return false; }
+  const kib = classify(u.hostname.toLowerCase(), config);
+  if (!kib || kib.label !== 'Kibana') return false;
+  if (u.pathname !== rule.endpoint) return false;
+
+  const keys = [...u.searchParams.keys()];
+  if (keys.length !== 2 || !keys.includes('path') || !keys.includes('method')) return false;
+  const method = u.searchParams.get('method').toUpperCase();
+  const p = u.searchParams.get('path');
+
+  // <індекс або шаблон через кому>/<_endpoint>[/<id>][?параметри]; індекс не з "_" — це службові API.
+  const m = /^\/?([A-Za-z0-9*][A-Za-z0-9*.,:-]*)\/(_[a-z_]+)(?:\/([A-Za-z0-9_-]+))?(?:\?([A-Za-z0-9_=&.,*%:-]*))?$/.exec(p);
+  if (!m) return false;
+  const [, , ep, id] = m;
+  const allowed = rule.reads[ep];
+  if (!allowed || !allowed.includes(method)) return false;
+  if ((ep === '_doc') !== Boolean(id)) return false;
+  return true;
+}
+
 function checkBash(command, config) {
   if (typeof command !== 'string') return null;
 
-  const hit = BASH_WRITE_PATTERNS.find((p) => p.re.test(command));
+  const commands = splitCommands(command);
+  const writing = commands.filter((c) => BASH_WRITE_PATTERNS.some((p) => p.re.test(c.masked)));
+  const hit = BASH_WRITE_PATTERNS.find((p) => p.re.test(command))
+    || (writing.length ? BASH_WRITE_PATTERNS.find((p) => p.re.test(writing[0].masked)) : null);
   if (!hit) return null;
 
   // Мутуючий запит сам собою не заборонений — заборонений він у бік чужої системи.
@@ -186,6 +252,9 @@ function checkBash(command, config) {
     (e) => e.match && command.toLowerCase().includes(String(e.match).toLowerCase())
   );
   if (targets.length === 0) return null;
+
+  // Пошук логів Kibana — читання, хоч і POST. Пропускаємо, лише якщо КОЖНА мутуюча команда — такий пошук.
+  if (writing.length && writing.every((c) => isAllowedKibanaQuery(c.raw, config))) return null;
 
   const names = targets.map((t) => t.label || t.match).join(', ');
   return `${hit.what} у бік ${names}. CLAUDE.md: у зовнішніх системах — тільки читання. `
