@@ -7,3 +7,14 @@
 - 2026-11-19 CMS-27724 → CMS-27589: Доробки та виправлення Ітерація №2 — qa-toolkit/tasks/CMS-27589/checklist.html — (знайдено: прогін на сухо; у крихтах батько CMS-28399, зв'язки розходяться)
 - 2026-11-19 CMS-28532 → CMS-28528: "Разом дешевше" — через раз додається комплектний товар — qa-toolkit/tasks/CMS-28528/checklist.html — (знайдено: прогін на сухо)
 - 2026-11-26 CMS-29208 → CMS-29203: Чекаут - При авторизації через гугл пропадає товар з кошика/чекаута — qa-toolkit/tasks/CMS-29203/checklist.html — без артефакта
+- 2026-11-27 CMS-29089 → CMS-29043: Помилка в логах по гугл аналітиці на чекауті — qa-toolkit/tasks/CMS-29088/checklist.html — (знайдено: tasks/CMS-29088, ключ dev-задачі з «Tests»; чекліст 26.11 + report.md; прогін 27.11 помилково зробив дубль у tasks/CMS-29043/)
+- 2026-11-28 CMS-28970 → CMS-28966: В посиланні /account/orderсomponents літеру С прописати латиницею — qa-toolkit/tasks/CMS-28969/checklist.html — (знайдено: tasks/CMS-28969, ключ dev-задачі з «Tests»; є report.md)
+- 2026-11-28 CMS-28974 → CMS-28952: З'ясувати причину виникнення і пофіксити помилку в логах — qa-toolkit/tasks/CMS-28973/checklist.md — (знайдено: tasks/CMS-28973, ключ dev-задачі з «Tests»)
+- 2026-11-28 CMS-28976 → CMS-28950: Пофіксити помилку (500 у _ShopsPopup) — qa-toolkit/tasks/CMS-28950/checklist.html — без артефакта
+- 2026-12-01 CMS-29154 → CMS-28449: Front - Не відображається інформер при додаванні 17го товару до кошика — qa-toolkit/tasks/CMS-28449/checklist.html — (знайдено: tasks/CMS-28449, батьківський ключ; Tests CMS-28738; є report.md/bugs.md)
+- 2026-12-01 CMS-28498 → CMS-28449: Не відображається інформер при додаванні 17го товару до кошика — qa-toolkit/tasks/CMS-28449/checklist.html — (знайдено: tasks/CMS-28449, батьківський ключ; Tests CMS-28497; є report.md/bugs.md)
+- 2026-12-09 CMS-29353 → CMS-29347: Відслідковування відображення розподілених замовлень на чекауті || foxtrot.com.ua — qa-toolkit/tasks/CMS-29347/checklist.html — (знайдено: tasks/CMS-29347, батьківський ключ; є report.md/bugs.md)
+- 2026-12-10 CMS-29092 → CMS-29090: Блокування оформлення замовлення для товарів із ціною 0 грн, отриманою з Т22 — qa-toolkit/tasks/CMS-29090/checklist.html — (знайдено: tasks/CMS-29090, батьківський ключ; Tests CMS-29091)
+- 2026-12-10 CMS-28980 → CMS-28941: Авторизація Google/Apple: зміна текстів на екрані введення номера телефону для неприв’язаного токена — qa-toolkit/tasks/CMS-28941/checklist.html — (знайдено: tasks/CMS-28941, батьківський ключ; Tests CMS-28979)
+- 2026-12-11 CMS-29095 → CMS-29032: Дослідити та виправити можливість створення замовлення НП+Моно — qa-toolkit/tasks/CMS-29032/checklist.html — без артефакта
+- 2026-12-12 CMS-29423 → CMS-29421: У розділі "Мої покупки" статуси замовлень відображаються двома мовами одночасно — qa-toolkit/tasks/CMS-29422/checklist.html — (знайдено: tasks/CMS-29422, ключ dev-задачі з «Tests»; є report.md/bugs.md)

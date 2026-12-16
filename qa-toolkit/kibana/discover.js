@@ -67,7 +67,7 @@ if (cmd === 'url') {
   const kql = ['level:Error', stand && env.stand(stand), opt('--kql')].filter(Boolean).join(' and ');
   const q = s => `'${s.replace(/'/g, "!'")}'`; // rison
   const url = `${env.base}/app/discover#/?_g=(time:(from:${q(from.toISOString())},to:${q(to.toISOString())}))` +
-    `&_a=(columns:!(${COLUMNS.join(',')}),dataSource:(dataViewId:${env.view},type:dataView),` +
+    `&_a=(columns:!(${COLUMNS.join(',')}),dataSource:(dataViewId:'${env.view}',type:dataView),` +
     `query:(language:kuery,query:${q(kql)}),sort:!(!('@timestamp',desc)))`;
   console.log(`HOME: ${env.base}/app/home`);
   console.log(`URL:  ${url}`);
