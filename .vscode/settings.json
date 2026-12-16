@@ -1,9 +1,21 @@
 {
-    "python.defaultInterpreterPath": "${workspaceFolder}/.venv/Scripts/python.exe",
+    "python.defaultInterpreterPath": "${workspaceFolder}/Python/.venv/Scripts/python.exe",
     "python.terminal.activateEnvironment": true,
     "python.terminal.activateEnvInCurrentTerminal": true,
-    "python.venvPath": "${workspaceFolder}",
+    "python.venvPath": "${workspaceFolder}/Python",
     "python.createEnvironment.trigger": "prompt",
     "python.createEnvironment.defaultVenvPath": ".venv",
-    "python.createEnvironment.requirements": "requirements.txt"
+    "python.createEnvironment.requirements": "Python/requirements.txt",
+    "python.testing.pytestEnabled": true,
+    "python.testing.unittestEnabled": false,
+    "python.testing.pytestArgs": [
+        "Python"
+    ],
+    "python.analysis.extraPaths": [
+        "${workspaceFolder}/Python"
+    ],
+    "files.exclude": {
+        "**/__pycache__": true,
+        "**/.pytest_cache": true
+    }
 }

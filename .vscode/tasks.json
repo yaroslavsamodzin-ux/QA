@@ -1,0 +1,47 @@
+{
+    "version": "2.0.0",
+    "tasks": [
+        {
+            "label": "Appium: запустити сервер",
+            "type": "shell",
+            "command": "appium",
+            "args": ["--log-timestamp", "--local-timezone"],
+            "isBackground": true,
+            "presentation": {
+                "reveal": "always",
+                "panel": "dedicated",
+                "group": "appium"
+            },
+            "problemMatcher": []
+        },
+        {
+            "label": "Android: список пристроїв",
+            "type": "shell",
+            "command": "adb",
+            "args": ["devices", "-l"],
+            "presentation": { "reveal": "always", "panel": "shared" },
+            "problemMatcher": []
+        },
+        {
+            "label": "Android: запустити емулятор",
+            "type": "shell",
+            "command": "emulator",
+            "args": ["-avd", "Medium_Phone_API_36.1"],
+            "isBackground": true,
+            "presentation": {
+                "reveal": "always",
+                "panel": "dedicated",
+                "group": "appium"
+            },
+            "problemMatcher": []
+        },
+        {
+            "label": "Appium: перевірка оточення (doctor)",
+            "type": "shell",
+            "command": "appium",
+            "args": ["driver", "doctor", "uiautomator2"],
+            "presentation": { "reveal": "always", "panel": "shared" },
+            "problemMatcher": []
+        }
+    ]
+}
