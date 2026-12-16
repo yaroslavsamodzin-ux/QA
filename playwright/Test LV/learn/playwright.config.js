@@ -36,18 +36,25 @@ export default defineConfig({
   /* Configure projects for major browsers */
   projects: [
     {
+      /* Звичайний встановлений Google Chrome, у видимому вікні —
+         звідси channel: 'chrome' (замість bundled Chromium) і headless: false. */
       name: 'chromium',
-      use: { ...devices['Desktop Chrome'] },
+      use: { ...devices['Desktop Chrome'], channel: 'chrome', headless: false },
     },
 
+    /* Парсерні тести ганяються тільки в chromium: вони піднімають свій браузер
+       через tests/parser/fixtures.ts (playwright-extra + stealth), тож у firefox
+       і webkit це були б ті самі три однакові вікна. */
     {
       name: 'firefox',
       use: { ...devices['Desktop Firefox'] },
+      testIgnore: '**/parser/**',
     },
 
     {
       name: 'webkit',
       use: { ...devices['Desktop Safari'] },
+      testIgnore: '**/parser/**',
     },
 
     /* Test against mobile viewports. */

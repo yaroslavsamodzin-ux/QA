@@ -89,7 +89,11 @@ export const SELECTOR = {
             obyemDviguna: 'a[data-click-arg=link_key_information_engine_volume]',
             privod: 'a[data-click-arg=link_key_information_drive]',
             seller: 'div.bg-gray-50.border.rounded-lg span.font-medium',
-            submitButton: 'button[data-click-arg="button_contact_partner"]',
+            // Тег навмисно не вказаний: на сайті це <a>, а не <button>.
+            submitButton: '[data-click-arg="button_contact_partner"]',
+            // Наші власні оголошення — у них контактної кнопки партнера немає.
+            ownAdButton: '[data-click-arg="button_contact_cabinet"]',
+            consentButton: '.fc-consent-root .fc-cta-consent',
         },
     },
 

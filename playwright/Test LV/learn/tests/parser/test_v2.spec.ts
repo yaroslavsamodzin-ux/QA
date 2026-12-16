@@ -1,4 +1,6 @@
-import { expect, test } from '@playwright/test';
+// Запуск у звичайному (видимому) браузері: test і browser беремо з ./fixtures —
+// там playwright-extra + stealth і launch({ headless: false }), як у test.spec.ts.
+import { expect, test } from './fixtures';
 import { SELECTOR, SYNONYMS } from './meta_data';
 
 // 1. Створюємо інтерфейс для конфігурації сайтів-донорів
@@ -11,6 +13,7 @@ interface TargetSiteConfig {
     obyemDvigunaSelector?: string;
     tipDvigatelaSelector?: string; // for sslv
     kuzovSelector: string;
+    
     kmSelector: string;
     kppSelector: string;
     privodSelector?: string;
@@ -63,7 +66,10 @@ const onlyNumber = (text: string | null | undefined): string => {
 };
 
 test("Universal test for parser with pagination", async ({ page }) => {
-    
+
+    // Прохід по 3 сторінках лістингу в реальному браузері не вкладається в дефолтні 30 с.
+    test.setTimeout(30 * 60 * 1000);
+
     await page.goto("https://automoto.com.lv/ru/bu-avto");
     await page.waitForLoadState('domcontentloaded');
 
@@ -240,7 +246,7 @@ test("Universal test for parser with pagination", async ({ page }) => {
             // Повертаємося на лістинг автомобілів
             await page.goBack();
             await page.waitForLoadState('domcontentloaded');
-        }
+        } 
 
         // 3. ПЕРЕХІД НА НАСТУПНУ СТОРІНКУ ЛІСТИНГУ
         currentPage++;
