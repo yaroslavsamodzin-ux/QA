@@ -1,0 +1,6 @@
+$kind: collection
+description: |-
+  CMS-28449 / foxtrot-api-main!921: PUT v0/{cityId}/{languageId}/cart/{orderId}/{code}/{mainOrderItemId?} при перевищенні ліміту 16 позицій повертає 200 з тілом OrderItemResponseModel (isOverload, product/set, quantity); інакше 200 без тіла.
+  Стенд — cmp_base (api-main samodzin). Кошик — order 27018791 тестового акаунта (на старті 16 позицій). Порядок: 0 Токен → B22 → B23a → R1 (видаляє 6084105, стає 15) → B21 (додає 3059375, знову 16) → B22b → B23b.
+  Стан БД звіряти: select count(*) from orderitems where orderid=27018791.
+order: 9000

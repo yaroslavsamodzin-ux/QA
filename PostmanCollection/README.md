@@ -14,6 +14,8 @@ Postman CLI. Що змінив у застосунку — те й запуск�
 | `Stage` | stage.*.foxtrot.local (через RDP/VPN) |
 | `kviatkovska`, `osipov`, `shutov` | dyn-стенди колег |
 | `CMS-28048 порівняння` | api-main samodzin, порівняння: P/N/R/C-кейси, K1 (контроль), V1–V9 (невалідні значення). Змінні `cmp_*` — в оточенні, `token_api_main` ставить запит «0 Токен»; P4b очищає порівняння клієнта |
+| `CMS-28469 щоденний бонус` | api-main samodzin, Daily Check-in: D (дні), U (стан клієнта), C (claim), невалідні id. Клієнт — `cmp_customerId` в оточенні (спільний з CMS-28048). **C1 і C3 нараховують бонуси в T22.** Тести з `[питання N]` падають за поточним кодом навмисно — це докази до `qa-toolkit/tasks/CMS-28469/questions/to-developer.md` |
+| `T22 Sale API (прод, лише GET)` | T22 напряму через `{{t22_gate}}` (прод-шлюз): «Мої покупки» — перші 8 замовлень `{{t22_customerId}}` з `Accept-Language` uk-ua / ru-ru. Мова — лише заголовком, `?language=` T22 ігнорує. Авторизація — cookie сесії шлюзу з Work Chrome у змінній `t22_cookie` (без неї 401) |
 
 ### Логіни й паролі
 

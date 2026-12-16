@@ -1,0 +1,30 @@
+$kind: http-request
+description: |-
+  Перші 8 замовлень клієнта — так само, як їх тягне «Мої покупки»: foxtrot-common T22CustomerProvider.GetOrdersList,
+  page=0&size=8 (AccountConstants.DefaulOrderTake), sort=date,desc, без saleType (тобто й RETAIL).
+  Наступний екран — page=1. Мова — заголовком Accept-Language: ru-ru.
+url: "{{t22_gate}}/services/sale/api/sales/customers/{{t22_customerId}}?type=INDIVIDUAL&sort=date,desc&page=0&size=8"
+method: GET
+headers:
+  Cookie: "{{t22_cookie}}"
+  Accept-Language: ru-ru
+queryParams:
+  type: INDIVIDUAL
+  sort: date,desc
+  page: "0"
+  size: "8"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('200', () => pm.response.to.have.status(200));
+      if (pm.response.code === 401) console.log('401: протух або не заданий t22_cookie — скопіюй Cookie з Work Chrome (DevTools → Network → запит на gate.foxtrot.ua → Request Headers → cookie)');
+      let list = [];
+      try { list = pm.response.json(); } catch (e) {}
+      pm.test('масив, не більше 8', () => { pm.expect(list).to.be.an('array'); pm.expect(list.length).to.be.at.most(8); });
+      list.forEach(s => {
+        const d = (s.deliveries[0] || {}).delivery || {};
+        const st = d.status || {};
+        console.log(s.id, s.date, s.purchaseAmount, '|', s.status && s.status.value, '|', st.valueForClient, '|', st.webSiteStatus && st.webSiteStatus.value, '|', d.deliveryType && d.deliveryType.valueForClient);
+      });
+    language: text/javascript
+order: 2000

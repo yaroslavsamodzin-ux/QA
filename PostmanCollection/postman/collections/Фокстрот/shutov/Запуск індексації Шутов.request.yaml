@@ -4,5 +4,5 @@ method: GET
 auth:
   type: bearer
   credentials:
-    token: "{{token_shutov}}"
+    token: "{{token}}"
 order: 3000

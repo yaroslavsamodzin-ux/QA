@@ -3,33 +3,47 @@ description: ""
 variables:
   - key: Vault
     value: ""
+    disabled: false
     secret: false
   - key: auth_secret_0tu5
     secret: true
+    disabled: false
   - key: token
     value: ""
+    disabled: false
     secret: false
   - key: token_shutov
     value: ""
+    disabled: false
     secret: false
   - key: cmp_base
-    value: "http://samodzin.api-main.foxtrot.cloud"
+    value: http://samodzin.api-main.foxtrot.cloud
+    disabled: false
     secret: false
   - key: token_api_main
     value: ""
+    disabled: false
     secret: false
   - key: cmp_customerId
     value: ""
+    disabled: false
     secret: false
   - key: cmp_classId
     value: "22281"
+    disabled: false
     secret: false
   - key: cmp_objectId
     value: "526"
+    disabled: false
     secret: false
   - key: cmp_classId2
     value: "45996"
+    disabled: false
     secret: false
   - key: cmp_objectId2
     value: "11"
+    disabled: false
     secret: false
+  - key: db_customerId
+    value: ""
+    disabled: false

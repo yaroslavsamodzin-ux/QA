@@ -1,0 +1,16 @@
+$kind: http-request
+description: |-
+  Список має збігатися з D1: T22 від мови не залежить.
+url: "{{cmp_base}}/v0/38044/2/customer/daily-bonuses/days"
+method: GET
+auth:
+  type: bearer
+  credentials:
+    token: "{{token_api_main}}"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('200', () => pm.response.to.have.status(200));
+      console.log('days lang 2', pm.response.text());
+    language: text/javascript
+order: 3000

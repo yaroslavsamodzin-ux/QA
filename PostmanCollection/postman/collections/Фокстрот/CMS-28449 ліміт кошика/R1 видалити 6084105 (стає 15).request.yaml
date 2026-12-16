@@ -1,0 +1,15 @@
+$kind: http-request
+description: |-
+  Готує 15 позицій.
+url: "{{cmp_base}}/v0/38044/1/cart/36664143"
+method: DELETE
+auth:
+  type: bearer
+  credentials:
+    token: "{{token_api_main}}"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("200", () => pm.response.to.have.status(200)); console.log("status", pm.response.code, pm.response.text());
+    language: text/javascript
+order: 9300

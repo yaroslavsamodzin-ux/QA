@@ -1,0 +1,14 @@
+$kind: http-request
+url: "{{cmp_base}}/v0/38044/1/customer/abc/daily-bonuses"
+method: GET
+auth:
+  type: bearer
+  credentials:
+    token: "{{token_api_main}}"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('не 500', () => pm.expect(pm.response.code).to.be.below(500));
+      console.log(pm.response.code, pm.response.text());
+    language: text/javascript
+order: 8000

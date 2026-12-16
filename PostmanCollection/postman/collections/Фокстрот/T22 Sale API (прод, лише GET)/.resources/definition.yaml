@@ -1,0 +1,11 @@
+$kind: collection
+description: |-
+  T22 Sale API напряму через шлюз (Swagger: https://gate-test.foxtrot.ua/admin/docs → sale).
+  Лише GET — тут нічого не створюється й не змінюється. Прод-шлюз t22_gate (https://gate.foxtrot.ua).
+  Змінні в оточенні «Фокстрот local»: t22_gate, t22_customerId (customer id у T22, тип INDIVIDUAL).
+  Мову T22 бере із заголовка Accept-Language (uk-ua / ru-ru), а не з параметра ?language= — його ігнорує.
+  Будь-яка не-uk мова → російська. webSiteStatus (статус у «Мої покупки») не перекладається жодною мовою (CMS-29422).
+  Авторизація — HttpOnly cookie сесії шлюзу (у браузері fetch з cookie → 200, без cookie → 401; localStorage порожній, Bearer немає).
+  Значення копіювати руками з Work Chrome: DevTools → Network → будь-який запит на gate.foxtrot.ua → Request Headers → cookie
+  → змінна t22_cookie в оточенні «Фокстрот local» (тип secret, у git не йде). Сесія протухає — тоді знову 401, скопіювати заново.
+order: 9500

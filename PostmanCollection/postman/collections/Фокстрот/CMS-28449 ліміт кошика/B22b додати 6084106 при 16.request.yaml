@@ -1,0 +1,19 @@
+$kind: http-request
+description: |-
+  Знову 16 → isOverload.
+url: "{{cmp_base}}/v0/38044/1/cart/27018791/6084106"
+method: PUT
+auth:
+  type: bearer
+  credentials:
+    token: "{{token_api_main}}"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("200", () => pm.response.to.have.status(200));
+      let j = null; try { j = pm.response.json(); } catch (e) {}
+      console.log("status", pm.response.code, "body", pm.response.text());
+      pm.test("тіло з isOverload=true", () => { pm.expect(j, "тіло порожнє").to.be.an("object"); pm.expect(j.isOverload ?? j.IsOverload).to.eql(true); });
+      pm.test("quantity 1", () => pm.expect(j && (j.quantity ?? j.Quantity)).to.eql(1));
+    language: text/javascript
+order: 9500

@@ -1,0 +1,15 @@
+$kind: http-request
+description: |-
+  Товар уже в кошику при 16 (D1 на сайті). Що робить API — фіксуємо.
+url: "{{cmp_base}}/v0/38044/1/cart/27018791/6310171"
+method: PUT
+auth:
+  type: bearer
+  credentials:
+    token: "{{token_api_main}}"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("200", () => pm.response.to.have.status(200)); console.log("status", pm.response.code, "body", pm.response.text());
+    language: text/javascript
+order: 9600

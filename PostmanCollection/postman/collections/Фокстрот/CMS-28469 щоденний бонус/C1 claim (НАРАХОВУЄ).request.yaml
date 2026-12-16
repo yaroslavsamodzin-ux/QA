@@ -1,0 +1,26 @@
+$kind: http-request
+description: |-
+  НАРАХОВУЄ бонуси в T22. Тільки тестовий клієнт з canClaim: true (див. U1). Час запиту — у консолі, для пошуку в Kibana.
+url: "{{cmp_base}}/v0/38044/1/customer/{{cmp_customerId}}/daily-bonuses/claim"
+method: GET
+auth:
+  type: bearer
+  credentials:
+    token: "{{token_api_main}}"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('200', () => pm.response.to.have.status(200));
+      let __j = null;
+      try { __j = pm.response.json(); } catch (e) {}
+      if (__j === null) {
+        pm.test('тіло JSON є (зараз ' + pm.response.code + ', тіло порожнє)', () => pm.expect.fail('порожнє тіло, ' + pm.response.code));
+      } else {
+        const r = __j;
+        pm.test('receivedBonus > 0', () => pm.expect(r.receivedBonus).to.be.a('number').and.above(0));
+        const before = JSON.parse(pm.collectionVariables.get('db_state_before') || '{}');
+        if (before.bonus != null) pm.test('receivedBonus = bonus поточного дня з U1', () => pm.expect(r.receivedBonus).to.eql(before.bonus));
+        console.log('claim', JSON.stringify(r), new Date().toISOString());
+      }
+    language: text/javascript
+order: 12000

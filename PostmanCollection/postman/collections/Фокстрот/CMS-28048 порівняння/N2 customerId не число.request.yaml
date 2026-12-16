@@ -11,4 +11,4 @@ scripts:
       pm.test('200', () => pm.response.to.have.status(200));
       pm.test('не 500', () => pm.expect(pm.response.code).to.be.below(500));
     language: text/javascript
-order: 19000
+order: 20000

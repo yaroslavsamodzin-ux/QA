@@ -1,0 +1,22 @@
+$kind: http-request
+description: |-
+  Той самий запит, що в «CMS-28048 порівняння»: облікові дані api_main_login/api_main_password з оточення «Фокстрот local».
+url: "{{cmp_base}}/v0/authentication/token"
+method: GET
+headers:
+  login: "{{api_main_login}}"
+  password: "{{api_main_password}}"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('200', () => pm.response.to.have.status(200));
+      let __j = null;
+      try { __j = pm.response.json(); } catch (e) {}
+      if (__j === null) {
+        pm.test('тіло JSON є (зараз ' + pm.response.code + ', тіло порожнє)', () => pm.expect.fail('порожнє тіло, ' + pm.response.code));
+      } else {
+        const t = (() => { try { const j = __j; return j.token || j.accessToken || j; } catch (e) { return pm.response.text().replace(/"/g, ''); } })();
+        pm.collectionVariables.set('token_api_main', t);
+      }
+    language: text/javascript
+order: 1000

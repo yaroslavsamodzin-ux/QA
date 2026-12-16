@@ -1,5 +1,6 @@
 $kind: http-request
-url: "{{cmp_base}}/v0/38044/1/comparison/{{cmp_customerId}}/{{cmp_classId}}/{{cmp_objectId}}/add-product"
+url: "{{cmp_base}}/v0/38044/1/comparison/{{cmp_customerId}}/{{cmp_classId}}/{{c\
+  mp_objectId}}/add-product"
 method: PUT
 auth:
   type: bearer
@@ -11,4 +12,4 @@ scripts:
       pm.test('200', () => pm.response.to.have.status(200));
       pm.test('true', () => pm.expect(pm.response.json()).to.eql(true));
     language: text/javascript
-order: 11000
+order: 12000

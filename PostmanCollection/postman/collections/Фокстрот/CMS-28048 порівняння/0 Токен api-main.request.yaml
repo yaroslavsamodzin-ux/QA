@@ -13,4 +13,4 @@ scripts:
       const t = (() => { try { const j = pm.response.json(); return j.token || j.accessToken || j; } catch (e) { return pm.response.text().replace(/"/g, ''); } })();
       pm.collectionVariables.set('token_api_main', t);
     language: text/javascript
-order: 1000
+order: 2000

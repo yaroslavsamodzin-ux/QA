@@ -1,0 +1,54 @@
+$kind: http-request
+name: "D5 послуга понад ліміт — відповідь API"
+description: |-
+  Порівняння до бага D5 (сайт показує в пре-кошику вытяжку «Не додано до кошика», хоча не додалась послуга).
+  Той самий випадок через API v0: додати послугу до товару, що вже в кошику, коли в кошику 16 позицій.
+
+  Перед запуском:
+  1. У кошику рівно 16 позицій: select count(*) from orderitems where orderid = {{d5_orderId}};
+     Якщо позицій 15 — запит ДОДАСТЬ послугу (стан кошика зміниться).
+  2. В оточенні «Фокстрот local»: d5_orderId — id кошика, d5_mainOrderItemId — id рядка товару, до якого послуга
+     (select id, productcode from orderitems where orderid = <d5_orderId>), d5_serviceCode — код послуги.
+     Зараз: кошик 27018791, витяжка VENTOLUX ROMA 60 WH 2M LUX 5866842 → рядок 36664126, послуга «Додатковий захист МастерСервіс» 6967959.
+
+  Токен і https скрипт робить сам (cmp_base з http → https, бо по http PUT стає 405 після редіректу).
+  Очікувано: 200, isOverload=true, product = сама послуга (classId 46004, code = d5_serviceCode), а не товар.
+url: "{{cmp_base_https}}/v0/38044/1/cart/{{d5_orderId}}/{{d5_serviceCode}}/{{d5_mainOrderItemId}}"
+method: PUT
+auth:
+  type: bearer
+  credentials:
+    token: "{{token_api_main}}"
+scripts:
+  - type: beforeRequest
+    code: |-
+      const base = (pm.environment.get('cmp_base') || 'https://samodzin.api-main.foxtrot.cloud').replace(/^http:\/\//, 'https://');
+      pm.variables.set('cmp_base_https', base);
+      const defaults = { d5_orderId: '27018791', d5_mainOrderItemId: '36664126', d5_serviceCode: '6967959' };
+      Object.entries(defaults).forEach(([k, v]) => { if (!pm.environment.get(k)) pm.variables.set(k, v); });
+      pm.sendRequest({
+        url: base + '/v0/authentication/token',
+        method: 'GET',
+        header: { login: pm.environment.get('api_main_login'), password: pm.environment.get('api_main_password') }
+      }, (err, res) => {
+        if (err || res.code !== 200) { console.log('токен не отримано', err || res.code); return; }
+        let t; try { const j = res.json(); t = j.token || j.accessToken || j; } catch (e) { t = res.text().replace(/"/g, ''); }
+        pm.variables.set('token_api_main', t);
+        pm.collectionVariables.set('token_api_main', t);
+      });
+    language: text/javascript
+  - type: afterResponse
+    code: |-
+      pm.test('200', () => pm.response.to.have.status(200));
+      let j = null; try { j = pm.response.json(); } catch (e) {}
+      pm.test('тіло є (якщо порожнє — у кошику менше 16 позицій і послугу додано)', () => pm.expect(j).to.be.an('object'));
+      if (j) {
+        const p = j.product || {};
+        const svc = String(pm.variables.get('d5_serviceCode'));
+        pm.test('isOverload = true', () => pm.expect(j.isOverload).to.eql(true));
+        pm.test('product — послуга (classId 46004)', () => pm.expect(p.classId).to.eql(46004));
+        pm.test('product.code = код послуги ' + svc, () => pm.expect(String(p.code)).to.eql(svc));
+        console.log('isOverload', j.isOverload, '| product', p.code, p.classId, p.title || p.fullTitle, '| brand', p.brand);
+      }
+    language: text/javascript
+order: 9050

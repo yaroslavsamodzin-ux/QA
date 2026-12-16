@@ -1,0 +1,8 @@
+$kind: http-request
+url: http://malikov.api-exchange.foxtrot.cloud/v0/data-index/reindexall
+method: GET
+auth:
+  type: bearer
+  credentials:
+    token: "{{token}}"
+order: 3000

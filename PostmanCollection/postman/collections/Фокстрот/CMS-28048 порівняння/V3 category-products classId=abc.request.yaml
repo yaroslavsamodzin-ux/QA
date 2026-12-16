@@ -12,4 +12,4 @@ scripts:
     code: |-
       pm.test('не 500', () => pm.expect(pm.response.code).to.be.below(500));
     language: text/javascript
-order: 25000
+order: 26000

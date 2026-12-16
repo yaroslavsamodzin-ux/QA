@@ -1,0 +1,17 @@
+$kind: http-request
+description: |-
+  15 позицій → 200 без тіла, рядок додано (стає 16).
+url: "{{cmp_base}}/v0/38044/1/cart/27018791/3059375"
+method: PUT
+auth:
+  type: bearer
+  credentials:
+    token: "{{token_api_main}}"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("200", () => pm.response.to.have.status(200));
+      console.log("status", pm.response.code, "body", pm.response.text());
+      pm.test("без isOverload (додано)", () => pm.expect(pm.response.text()).to.not.match(/isOverload"\s*:\s*true/i));
+    language: text/javascript
+order: 9400

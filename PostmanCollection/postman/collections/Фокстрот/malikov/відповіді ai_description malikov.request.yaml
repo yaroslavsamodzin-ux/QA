@@ -1,5 +1,5 @@
 $kind: http-request
-url: http://stage.api-catalog.foxtrot.local/v0/38044/1/products/ai/description-scroll
+url: http://malikov.api-catalog.foxtrot.cloud/v0/38044/1/products/ai/description-scroll
 method: GET
 headers:
   - key: login
@@ -12,4 +12,4 @@ auth:
   type: bearer
   credentials:
     token: "{{token}}"
-order: 7000
+order: 4000

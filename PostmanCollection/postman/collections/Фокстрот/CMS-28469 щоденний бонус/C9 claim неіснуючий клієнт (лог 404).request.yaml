@@ -1,0 +1,18 @@
+$kind: http-request
+description: |-
+  [питання 5] Якщо T22 відповідає 404, у Kibana (fields.LogType: api-main-samodzin, message: *daily-bonuses/claim*) запису Error не буде: 404 виключено з логування.
+url: "{{cmp_base}}/v0/38044/1/customer/999999999/daily-bonuses/claim"
+method: GET
+auth:
+  type: bearer
+  credentials:
+    token: "{{token_api_main}}"
+scripts:
+  - type: afterResponse
+    code: |-
+      console.log('status', pm.response.code, 'body:', JSON.stringify(pm.response.text()));
+      pm.test('[питання 2] відмова T22 не маскується під 204 без тіла', () => pm.expect(pm.response.code).to.not.eql(204));
+      pm.test('[питання 2] є код або текст помилки', () => pm.expect(pm.response.code).to.be.at.least(400));
+      console.log('час для Kibana', new Date().toISOString());
+    language: text/javascript
+order: 17000

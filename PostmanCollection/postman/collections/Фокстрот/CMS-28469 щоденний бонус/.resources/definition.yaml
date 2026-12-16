@@ -1,0 +1,7 @@
+$kind: collection
+description: |-
+  CMS-28469 / FMA-7651 Daily Check-in. MR foxtrot-api-main !905 + foxtrot-common !1967: три проксі-роути api-main до T22.
+  Стенд — cmp_base (samodzin). Клієнт — cmp_customerId в оточенні «Фокстрот local» (тестовий клієнт з canClaim: true).
+  Спершу «0 Токен api-main», далі по порядку. C1 і C3 НАРАХОВУЮТЬ бонуси в T22 — тільки на тестовому клієнті, раз на день.
+  Тести з «[питання N]» описують очікувану поведінку з питань до розробника (questions/to-developer.md) і за поточним кодом падають — це доказ, не помилка колекції.
+order: 8000

@@ -1,0 +1,16 @@
+$kind: http-request
+description: |-
+  [питання 3] Роут оголошено як [HttpGet] — очікувано 405. Якщо колись стане POST, тут буде нарахування.
+url: "{{cmp_base}}/v0/38044/1/customer/{{cmp_customerId}}/daily-bonuses/claim"
+method: POST
+auth:
+  type: bearer
+  credentials:
+    token: "{{token_api_main}}"
+scripts:
+  - type: afterResponse
+    code: |-
+      console.log('status', pm.response.code);
+      pm.test('[питання 3] claim приймає POST, як у T22 і в AC', () => pm.expect(pm.response.code).to.not.eql(405));
+    language: text/javascript
+order: 16000

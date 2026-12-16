@@ -1,0 +1,24 @@
+$kind: http-request
+url: "{{cmp_base}}/v0/38044/1/customer/{{cmp_customerId}}/daily-bonuses"
+method: GET
+auth:
+  type: bearer
+  credentials:
+    token: "{{token_api_main}}"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('200', () => pm.response.to.have.status(200));
+      let __j = null;
+      try { __j = pm.response.json(); } catch (e) {}
+      if (__j === null) {
+        pm.test('тіло JSON є (зараз ' + pm.response.code + ', тіло порожнє)', () => pm.expect.fail('порожнє тіло, ' + pm.response.code));
+      } else {
+        const s = __j;
+        const before = JSON.parse(pm.collectionVariables.get('db_state_before') || '{}');
+        pm.test('canClaim: false після claim', () => pm.expect(s.canClaim).to.eql(false));
+        if (before.currentDay != null) pm.test('поточний день у received', () => pm.expect(s.received.map(d => d.day)).to.include(before.currentDay));
+        console.log('state after', JSON.stringify(s));
+      }
+    language: text/javascript
+order: 13000

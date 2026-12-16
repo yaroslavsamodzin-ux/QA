@@ -1,0 +1,26 @@
+$kind: http-request
+description: |-
+  Звірити з T22 GET /api/daily-bonuses/days: ті самі day/bonus і порядок.
+url: "{{cmp_base}}/v0/38044/1/customer/daily-bonuses/days"
+method: GET
+auth:
+  type: bearer
+  credentials:
+    token: "{{token_api_main}}"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('200', () => pm.response.to.have.status(200));
+      let __j = null;
+      try { __j = pm.response.json(); } catch (e) {}
+      if (__j === null) {
+        pm.test('тіло JSON є (зараз ' + pm.response.code + ', тіло порожнє)', () => pm.expect.fail('порожнє тіло, ' + pm.response.code));
+      } else {
+        const days = __j;
+        pm.test('масив, не порожній (порожній = роутів T22 немає або T22 відмовив)', () => pm.expect(days).to.be.an('array').that.is.not.empty);
+        pm.test('кожен елемент {day:number, bonus:number}', () => days.forEach(d => { pm.expect(d.day).to.be.a('number'); pm.expect(d.bonus).to.be.a('number'); }));
+        pm.test('day без дублів', () => pm.expect(new Set(days.map(d => d.day)).size).to.eql(days.length));
+        console.log('days', JSON.stringify(days));
+      }
+    language: text/javascript
+order: 2000

@@ -1,0 +1,14 @@
+$kind: http-request
+url: "{{cmp_base}}/v0/38044/1/customer/0/daily-bonuses"
+method: GET
+auth:
+  type: bearer
+  credentials:
+    token: "{{token_api_main}}"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('400', () => pm.response.to.have.status(400));
+      pm.test('customerId is out of range', () => pm.expect(pm.response.text()).to.include('out of range'));
+    language: text/javascript
+order: 6000

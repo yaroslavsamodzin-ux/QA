@@ -1,0 +1,28 @@
+$kind: http-request
+description: |-
+  Звірити 1:1 з T22 GET /api/customers/{id}/daily-bonuses?type=INDIVIDUAL. Для C1 потрібен canClaim: true.
+url: "{{cmp_base}}/v0/38044/1/customer/{{cmp_customerId}}/daily-bonuses"
+method: GET
+auth:
+  type: bearer
+  credentials:
+    token: "{{token_api_main}}"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('200', () => pm.response.to.have.status(200));
+      let __j = null;
+      try { __j = pm.response.json(); } catch (e) {}
+      if (__j === null) {
+        pm.test('тіло JSON є (зараз ' + pm.response.code + ', тіло порожнє)', () => pm.expect.fail('порожнє тіло, ' + pm.response.code));
+      } else {
+        const s = __j;
+        pm.test('поля T22 на місці', () => pm.expect(s).to.include.all.keys('currentDay', 'bonus', 'canClaim', 'completed', 'received'));
+        pm.test('canClaim і completed — boolean', () => { pm.expect(s.canClaim).to.be.a('boolean'); pm.expect(s.completed).to.be.a('boolean'); });
+        pm.test('currentDay — number або null', () => pm.expect(s.currentDay === null || typeof s.currentDay === 'number').to.be.true);
+        pm.test('received — масив, не null', () => pm.expect(s.received).to.be.an('array'));
+        pm.collectionVariables.set('db_state_before', JSON.stringify(s));
+        console.log('state', JSON.stringify(s));
+      }
+    language: text/javascript
+order: 5000

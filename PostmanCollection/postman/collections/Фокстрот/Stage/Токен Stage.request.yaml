@@ -17,4 +17,4 @@ scripts:
           pm.collectionVariables.set("token", pm.response.json().token);
       });
     language: text/javascript
-order: 1000
+order: 2000

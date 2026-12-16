@@ -1,7 +1,8 @@
 $kind: http-request
 description: |-
   400 на біндингу
-url: "{{cmp_base}}/v0/38044/1/comparison/{{cmp_customerId}}/2147483648/category-products"
+url: "{{cmp_base}}/v0/38044/1/comparison/{{cmp_customerId}}/2147483648/category\
+  -products"
 method: GET
 auth:
   type: bearer
@@ -12,4 +13,4 @@ scripts:
     code: |-
       pm.test('не 500', () => pm.expect(pm.response.code).to.be.below(500));
     language: text/javascript
-order: 26000
+order: 27000
