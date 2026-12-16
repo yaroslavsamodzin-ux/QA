@@ -14,6 +14,7 @@ const path = require('path');
 
 const STATUSES = ['Passed', 'Failed', 'Partial', 'Blocked', 'Skipped'];
 const IMG = /\.(png|jpe?g|gif|webp)$/i;
+const evPath = e => String(e).split(' — ')[0].trim(); // доказ дефекту: «шлях — опис»
 
 // ---------- аргументи ----------
 const args = process.argv.slice(2);
@@ -48,6 +49,7 @@ for (const c of cases) {
   for (const r of c.results) {
     if (!STATUSES.includes(r.status)) warnings.push(`${c.id}: невідомий статус «${r.status}» (дозволено: ${STATUSES.join(', ')})`);
     if (!runById[r.run]) warnings.push(`${c.id}: прогін «${r.run}» не описаний у runs[]`);
+    if (r.note && r.note.length > 250) warnings.push(`${c.id}: нотатка ${r.note.length} симв. — коротко «дія → результат», подробиці в дефект або sections[]`);
     if (r.status === 'Passed' && !(r.evidence && r.evidence.length) && !r.note)
       warnings.push(`${c.id}: Passed без доказу й без нотатки — чим підтверджено?`);
     for (const e of r.evidence || []) {
@@ -64,6 +66,7 @@ for (const d of defects) {
   if (d.status === 'open' && !(d.steps && d.actual && d.expected)) warnings.push(`${d.id}: відкритому дефекту потрібні steps / actual / expected для коментаря`);
   if (d.status === 'fixed' && !d.fixedIn) warnings.push(`${d.id}: fixed без fixedIn (у якому прогоні перевірено)`);
 }
+for (const d of defects) for (const e of (d.evidence || []).map(evPath)) if (!e.includes('*') && !fs.existsSync(path.join(dir, e))) warnings.push(`${d.id}: файл доказу не існує — ${e}`);
 for (const c of cases) for (const r of c.results) if (r.defect && !defects.find(d => d.id === r.defect)) warnings.push(`${c.id}: посилання на неіснуючий дефект ${r.defect}`);
 
 if (flag('--check')) { report(); process.exit(warnings.length ? 1 : 0); }
@@ -177,7 +180,7 @@ for (const d of defects) {
       ...al(d.logs).map(l => typeof l === 'string' ? `<b>Лог:</b> ${inline(l)}` : `<b>Лог:</b> ${esc(l.level || 'Error')} ${inline(l.message || '')} — <code>_id ${esc(l.id)}</code>, <code>${esc(l.index)}</code>`)];
     if (extra.length) h.push(`<p>${extra.join('<br>')}</p>`);
   }
-  for (const e of (d.evidence || []).filter(e => IMG.test(e) && !e.includes('*'))) h.push(figure(e, e));
+  for (const e of (d.evidence || []).map(evPath).filter(e => IMG.test(e) && !e.includes('*'))) h.push(figure(e, e));
 }
 if (run.questions) h.push(`<h2>Питання</h2>${block(run.questions)}`);
 if (run.logs) h.push(`<h2>Логи</h2>${block(run.logs)}`);
@@ -199,6 +202,36 @@ fs.writeFileSync(path.join(dir, 'report.html'), h.join('\n'), 'utf8');
 const clean = t => (t.join('\n') + '\n').replace(/\n{3,}/g, '\n\n').replace(/→/g, '->');
 const arr = x => x == null ? [] : Array.isArray(x) ? x : [x];
 const written = ['report.html', 'report.md'];
+
+// ---------- bugs.md ----------
+// Довга форма дефектів — похідна від defects[], руками не пишеться. Рукописний bugs.md (без маркера) не чіпаємо.
+const BUGS_MARK = '<!-- згенеровано build.js з run.json — правити defects[] у run.json -->';
+const bugsFile = path.join(dir, 'bugs.md');
+if (defects.length) {
+  const old = fs.existsSync(bugsFile) ? fs.readFileSync(bugsFile, 'utf8') : '';
+  if (old.trim() && !old.startsWith(BUGS_MARK)) warnings.push('bugs.md написаний руками — не перезаписую; перенести дефекти в defects[] і видалити файл');
+  else {
+    const b = [BUGS_MARK, `# ${run.key} — дефекти`, ''];
+    for (const d of defects) {
+      const kind = d.type === 'subtask' ? 'Подзадача' : 'Error';
+      const st = d.status === 'fixed' ? `**Виправлено** (${short(d.fixedIn)})` : d.status === 'withdrawn' ? `**Знято:** ${d.withdrawnReason || ''}` : '**Відкрито**';
+      b.push(`## ${d.id}. ${d.title} (${d.severity || '?'}, ${kind})`, '');
+      b.push(`${st}${d.dev ? ` · розробник: ${d.dev}` : ''}${d.cases?.length ? ` · кейси: ${d.cases.join(', ')}` : ''}${d.origin ? ` · ${d.origin}` : ''}`, '');
+      if (d.steps) b.push('**Кроки**', d.steps, '');
+      if (d.actual) b.push(`**Фактично:** ${d.actual}`, '');
+      if (d.expected) b.push(`**Очікувано:** ${d.expected}`, '');
+      if (d.cause) b.push(`**Причина:** ${d.cause}`, '');
+      for (const x of arr(d.console)) b.push(`**Консоль:** \`${x}\``);
+      for (const x of arr(d.requests)) b.push(`**Запит:** \`${x}\``);
+      for (const l of arr(d.logs)) b.push(typeof l === 'string' ? `**Лог:** ${l}` : `**Лог:** ${l.level || 'Error'} ${l.message || ''} — _id \`${l.id}\`, \`${l.index}\``);
+      if (arr(d.console).length + arr(d.requests).length + arr(d.logs).length) b.push('');
+      if (d.evidence?.length) { b.push('**Докази:**'); for (const e of d.evidence) b.push(`- ${e}`); b.push(''); }
+      if (d.notes) b.push(d.notes, '');
+    }
+    fs.writeFileSync(bugsFile, b.join('\n'), 'utf8');
+    written.push('bugs.md');
+  }
+}
 const dev = opt('--dev');
 const forDev = (x, d) => !d || !x.dev || x.dev === d;
 
@@ -213,7 +246,7 @@ if (!notPassed.length && cases.length) {
     const list = passed.filter(c => c.group === gid);
     if (!list.length) continue;
     const g = groups.find(x => x.id === gid);
-    if (g) out.push(`*${g.title}*`); else if (!headerDone) out.push('*Перевірено*');
+    if (g) out.push(g.title); else if (!headerDone) out.push('Перевірено');
     headerDone = true;
     for (const c of list) out.push(`${++n}. ${c.jira || `${c.title} -> ${c.expected || ''}`}`);
     out.push('');
@@ -238,7 +271,7 @@ function devComment(d) {
   if (intro) out.push(intro, ''); else warnings.push(`runs[${latestRun.id}].devSummary порожній — коментар розробнику без вступу`);
   const typeTitle = { error: 'Помилки', subtask: 'Подзадачі' };
   for (const t of [...new Set(open.map(x => x.type || 'error'))]) {
-    out.push(`*${typeTitle[t] || 'Дефекти'}*`);
+    out.push(typeTitle[t] || 'Дефекти');
     for (const x of open.filter(x => (x.type || 'error') === t)) {
       out.push(`${++n}. ${x.title} (${x.severity || '?'})${x.origin ? ` - ${x.origin}` : ''}`,
         `Кроки: ${x.steps}`, `Фактично: ${x.actual}`, `Очікувано: ${x.expected}`);

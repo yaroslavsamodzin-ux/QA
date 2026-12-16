@@ -11,6 +11,30 @@ node qa-toolkit/run-report/build.js CMS-28449 --check      # лише перев
 
 Шукає папку в `tasks/` і `tasks/_done/`; можна дати й шлях. Повний приклад — `example/run.json`.
 
+## Правити run.json — через `rj.js`, не читаючи файл цілком
+
+`run.json` росте до 100 КБ (≈30 тис. токенів), а Read+Edit змушує читати його щоразу. `rj.js`
+дописує й показує точково:
+
+```bash
+R=qa-toolkit/run-report/rj.js
+node $R show CMS-28449                 # по рядку на прогін / кейс (останній статус) / дефект
+node $R show CMS-28449 F7b             # один кейс, дефект чи прогін як JSON
+node $R result CMS-28449 F7b Failed --defect D9 --ev screens/2026-12-07_F7b.png --note "повторний клік «В обраному» → товар лишився"
+node $R case CMS-28449 - <<'EOF'       # створити/доповнити кейс (так само defect, run); поля зливаються, масиви замінюються
+{"id":"F9","group":"login","title":"…","expected":"…","jira":"дія -> результат"}
+EOF
+```
+
+`result` без `--run` пише в останній прогін. Цілком `run.json` читати лише тоді, коли міняєш
+структуру, яку `rj.js` не вміє.
+
+## Нотатки — «дія → результат»
+
+`results[].note` — один рядок, що зробив і що побачив: «клік «Купити» → пре-кошик з інформером».
+Пояснення причин, цитати з коду, переписка з розробником — у `defects[].cause` / `notes` або в
+`sections[]`. `build.js` попереджає про нотатку довшу за 250 символів.
+
 ## Перепрогін
 
 1. Дописати в `runs[]` новий прогін (`id`, `short`, `label`, `env`, `summary`, `verdict`).
@@ -35,6 +59,8 @@ node qa-toolkit/run-report/build.js CMS-28449 --check      # лише перев
 | `cases[].results[]` | `run`, `status`, `evidence[]`, `note`, `defect` | `status`: Passed / Failed / Partial / Blocked / Skipped |
 | `defects[]` | `id`, `severity`, `status`, `type`, `dev`, `cases[]`, `title`, `steps`, `actual`, `expected`, `origin`, `evidence[]`, `console`, `requests`, `logs[]` (`{level, message, id, index}`) | `status`: open / fixed / withdrawn; `type`: error / subtask; `origin` — напр. «ЗЛАМАВ MR, на проді працює правильно» |
 | | `fixedIn`, `withdrawnReason` | для виправлених і знятих |
+| | `cause`, `notes` | лише в `bugs.md`: причина з коду; вільний текст (ретести, переписка) |
+| | `evidence[]` | `"шлях"` або `"шлях — опис кадру"` |
 | корінь | `sections[]` (`title`, `md`), `questions`, `logs`, `risks` | вільний текст; підтримує `- списки`, `` `код` ``, `**жирне**`, `![підпис](шлях)` |
 | `jira` | `summary`, `outro`, `attachments` | фінальний коментар: абзац зверху, рядок наприкінці |
 
@@ -60,4 +86,7 @@ Blocked — ще не час). Що зроблено й як працює: `jira
 посилання на неіснуючий дефект чи прогін, відкритий дефект без Кроки/Фактично/Очікувано,
 fixed без `fixedIn`, порожній вступ коментаря, старий `jira-comment.txt` при не всіх Passed. Попередження не зупиняють генерацію; `--check` повертає код 1.
 
-`bugs.md` лишається довгою формою дефекту (усі URL, коди, докази), `questions.md` — питаннями.
+`bugs.md` — теж похідний: довга форма `defects[]` (кроки з усіма URL і кодами, причина, докази з
+описом, ретести). Руками не пишеться. Генерований файл починається маркером; рукописний `bugs.md` старих
+задач `build.js` не перезаписує, а попереджає — перенести дефекти в `defects[]` і видалити файл.
+`questions.md` лишається окремим.
