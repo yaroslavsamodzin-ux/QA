@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Урок 4: інкремент і декремент</title>
+<link rel="stylesheet" href="lesson.css">
+</head>
+<body>
+<main>
+  <div class="crumbs"><a href="../roadmap.html">Роадмап</a> · Етап 1 · Урок 4 · попередній: <a href="03-primitive-vs-reference.html">примітиви vs посилання</a></div>
+  <h1>Інкремент і декремент: <code>i++</code>, <code>++i</code>, <code>i--</code></h1>
+  <p class="lead">Пункт з нотаток тімліда. Сама операція — найпростіша в Java, але на ній люблять ловити: «що виведе цей рядок?».</p>
+
+  <!-- ============================================================ -->
+  <h2>1. Навіщо це автоматизатору</h2>
+  <p>Лічильники — скрізь: номер спроби, коли тест чекає елемент («спробуй ще раз, максимум 5 разів»), кількість товарів, доданих у кошик, номер рядка в таблиці. І кожен цикл <code>for</code>, який ти напишеш, закінчується на <code>i++</code>.</p>
+
+  <!-- ============================================================ -->
+  <h2>2. Що це таке</h2>
+  <div class="kid">На вході в клуб стоїть охоронець із клікером. Зайшла людина — клац, +1. Вийшла — клац іншою кнопкою, −1. <b>Інкремент</b> — «клац +1», <b>декремент</b> — «клац −1».</div>
+  <p>Три записи, які роблять одне й те саме — додають 1:</p>
+<pre><code>clicks = clicks + 1;   <span class="cm">// довго</span>
+clicks += 1;           <span class="cm">// коротше</span>
+clicks++;              <span class="cm">// найкоротше — інкремент</span></code></pre>
+  <p>Так само для мінуса: <code>lives--</code> — те саме, що <code>lives = lives - 1</code>.</p>
+
+  <!-- ============================================================ -->
+  <h2>3. <code>i++</code> і <code>++i</code>: коли різниці НЕМА</h2>
+  <p>Знак можна поставити після змінної (<code>i++</code>, <b>постфіксний</b>) або перед нею (<code>++i</code>, <b>префіксний</b>).</p>
+  <div class="rule">Якщо <code>i++</code> або <code>++i</code> стоїть <b>сам по собі окремим рядком</b> — результат однаковий: змінна просто стала на 1 більшою. Різниця з'являється <b>тільки</b> тоді, коли результат одразу кудись використовують: присвоюють, друкують, додають.</div>
+<pre><code>int a = 5;
+int b = 5;
+a++;          <span class="cm">// окремий рядок</span>
+++b;          <span class="cm">// окремий рядок</span>
+<span class="cm">// a = 6, b = 6 — однаково</span></code></pre>
+
+  <!-- ============================================================ -->
+  <h2>4. <code>i++</code> і <code>++i</code>: коли різниця Є</h2>
+  <div class="kid">
+    Ти питаєш маму, скільки в тебе цукерок, і просиш ще одну.<br><br>
+    <b><code>x++</code> — «спершу покажи, потім додай».</b> Мама каже «5», а потім докладає цукерку. Ти почув 5, хоча в кишені вже 6.<br><br>
+    <b><code>++x</code> — «спершу додай, потім покажи».</b> Мама докладає цукерку, а потім каже «6».
+  </div>
+<pre><code>int x = 5;
+int post = x++;      <span class="cm">// post отримав СТАРЕ значення</span>
+<span class="out">// post = 5, x = 6</span>
+
+int y = 5;
+int pre = ++y;       <span class="cm">// pre отримав НОВЕ значення</span>
+<span class="out">// pre = 6, y = 6</span></code></pre>
+  <p>Зверни увагу: <b>сама змінна в обох випадках стала 6</b>. Різниця лише в тому, <b>що віддали назовні</b> в момент операції.</p>
+  <div class="table-wrap"><table>
+    <tr><th>Запис</th><th>Що віддає</th><th>Що стає зі змінною</th><th>Запам'ятай за виглядом</th></tr>
+    <tr><td><code>x++</code></td><td>старе значення</td><td>+1</td><td>змінна <b>спереду</b> — спершу вона, потім плюс</td></tr>
+    <tr><td><code>++x</code></td><td>нове значення</td><td>+1</td><td>плюс <b>спереду</b> — спершу плюс, потім вона</td></tr>
+    <tr><td><code>x--</code></td><td>старе значення</td><td>−1</td><td>те саме, тільки мінус</td></tr>
+    <tr><td><code>--x</code></td><td>нове значення</td><td>−1</td><td>те саме, тільки мінус</td></tr>
+  </table></div>
+
+  <h3>4.1. Те саме в <code>println</code></h3>
+  <p>Друк — теж «використати результат», тому різниця видна:</p>
+<pre><code>int lives = 3;
+System.out.println(lives--);   <span class="out">// 3 — надрукували старе, потім стало 2</span>
+System.out.println(lives);     <span class="out">// 2</span>
+System.out.println(--lives);   <span class="out">// 1 — спершу стало 1, потім надрукували</span></code></pre>
+
+  <!-- ============================================================ -->
+  <h2>5. Пастка №1: <code>i = i++</code></h2>
+  <p>Класика співбесід. Здається, що <code>i</code> має стати 6. Насправді — лишається 5.</p>
+<pre><code>int i = 5;
+i = i++;
+System.out.println(i);   <span class="out">// 5 (!)</span></code></pre>
+  <p>Розберемо по кроках, що робить Java:</p>
+  <div class="table-wrap"><table>
+    <tr><th>Крок</th><th>Що відбувається</th><th><code>i</code></th></tr>
+    <tr><td>1</td><td><code>i++</code> запам'ятовує старе значення: <b>5</b></td><td>5</td></tr>
+    <tr><td>2</td><td><code>i++</code> збільшує змінну</td><td>6</td></tr>
+    <tr><td>3</td><td><code>i = ...</code> записує в <code>i</code> те, що віддав <code>i++</code>, — тобто старе <b>5</b></td><td>5</td></tr>
+  </table></div>
+  <div class="kid">Ти поклав у скарбничку ще одну монетку, а потім мама переписала на скарбничці число назад на те, що бачила до цього. Монетку «стерли».</div>
+  <div class="rule">Ніколи не пиши <code>i = i++</code>. Хочеш додати 1 — просто <code>i++</code> окремим рядком.</div>
+
+  <!-- ============================================================ -->
+  <h2>6. Пастка №2: кілька <code>++</code> в одному виразі</h2>
+  <p>Java читає вираз <b>зліва направо</b>, і кожен <code>++</code> одразу змінює змінну — наступна частина виразу бачить уже нове значення.</p>
+<pre><code>int n = 5;
+int result = n++ + ++n;
+<span class="out">// result = 12, n = 7</span></code></pre>
+  <div class="table-wrap"><table>
+    <tr><th>Крок</th><th>Частина</th><th>Віддає</th><th><code>n</code> після</th></tr>
+    <tr><td>1</td><td><code>n++</code></td><td>5 (старе)</td><td>6</td></tr>
+    <tr><td>2</td><td><code>++n</code></td><td>7 (нове: 6 + 1)</td><td>7</td></tr>
+    <tr><td>3</td><td><code>5 + 7</code></td><td>12</td><td>7</td></tr>
+  </table></div>
+  <div class="rule">Розв'язуй такі задачі тільки табличкою «крок — віддає — змінна після». В голові заплутаєшся. У справжньому коді так не пишуть — це лише для співбесід.</div>
+
+  <!-- ============================================================ -->
+  <h2>7. До чого <code>++</code> можна застосувати, а до чого ні</h2>
+  <div class="table-wrap"><table>
+    <tr><th>Можна</th><th>Не можна</th></tr>
+    <tr><td>змінні-числа: <code>int</code>, <code>long</code>, <code>double</code>…</td><td>просто число: <code>5++</code> — помилка, 5 нема куди записати</td></tr>
+    <tr><td><code>char</code>: <code>'A'++</code> через змінну дає <code>'B'</code> — у літер є номери</td><td><code>boolean</code> і <code>String</code>: <code>true++</code>, <code>"кіт"++</code> — помилка</td></tr>
+    <tr><td>обгортки <code>Integer</code>, <code>Long</code>… — через unboxing</td><td><code>final</code>-змінну — вона під замком</td></tr>
+    <tr><td>елемент масиву: <code>prices[0]++</code></td><td><code>Integer</code>, що дорівнює <code>null</code> — буде <code>NullPointerException</code></td></tr>
+  </table></div>
+<pre><code>char letter = 'A';
+letter++;                 <span class="out">// 'B'</span>
+
+Integer count = 5;
+count++;                  <span class="cm">// розпакували 5, додали 1, запакували в НОВУ коробочку 6</span>
+                          <span class="cm">// (Integer immutable — урок 3: стару коробочку не міняють)</span></code></pre>
+
+  <!-- ============================================================ -->
+  <h2>8. Бонус: унарні, бінарні, тернарні</h2>
+  <p>Ще один пункт з нотаток. Оператори ділять за тим, <b>зі скількома речами</b> вони працюють:</p>
+  <div class="kid">Унарний — як ножиці для одного аркуша. Бінарний — як степлер: скріплює два. Тернарний — як світлофор: умова і два варіанти.</div>
+  <div class="table-wrap"><table>
+    <tr><th>Вид</th><th>Скільки операндів</th><th>Приклади</th></tr>
+    <tr><td><b>унарний</b></td><td>один</td><td><code>i++</code>, <code>--i</code>, <code>-x</code>, <code>!isOk</code></td></tr>
+    <tr><td><b>бінарний</b></td><td>два</td><td><code>a + b</code>, <code>a * b</code>, <code>a &amp;&amp; b</code>, <code>a == b</code></td></tr>
+    <tr><td><b>тернарний</b></td><td>три</td><td><code>умова ? так : ні</code> — єдиний у Java, буде в уроці 6</td></tr>
+  </table></div>
+  <p>Тож <code>++</code> і <code>--</code> — <b>унарні</b> оператори.</p>
+
+  <!-- ============================================================ -->
+  <h2>9. Короткі записи для інших дій</h2>
+  <p><code>+=</code> працює не тільки з одиницею і не тільки з плюсом:</p>
+<pre><code>int price = 100;
+price -= 10;   <span class="out">// 90   — те саме, що price = price - 10</span>
+price *= 2;    <span class="out">// 180  — price = price * 2</span>
+price /= 3;    <span class="out">// 60   — price = price / 3</span></code></pre>
+
+  <!-- ============================================================ -->
+  <h2>10. Шпаргалка</h2>
+  <div class="table-wrap"><table>
+    <tr><th>Ситуація</th><th>Результат</th></tr>
+    <tr><td><code>i++;</code> або <code>++i;</code> окремим рядком</td><td>однаково: <code>i</code> + 1</td></tr>
+    <tr><td><code>b = i++</code></td><td><code>b</code> = старе, <code>i</code> = +1</td></tr>
+    <tr><td><code>b = ++i</code></td><td><code>b</code> = нове, <code>i</code> = +1</td></tr>
+    <tr><td><code>i = i++</code></td><td><code>i</code> не змінюється</td></tr>
+    <tr><td>кілька <code>++</code> в одному виразі</td><td>зліва направо, табличкою по кроках</td></tr>
+    <tr><td><code>++</code>, <code>--</code></td><td>унарні оператори</td></tr>
+  </table></div>
+
+  <!-- ============================================================ -->
+  <h2>11. Питання зі співбесіди</h2>
+  <details><summary>Чим відрізняється <code>i++</code> від <code>++i</code>?</summary>
+    Обидва збільшують змінну на 1. Постфіксний <code>i++</code> повертає значення <b>до</b> збільшення, префіксний <code>++i</code> — <b>після</b>. Різниця помітна лише тоді, коли результат використовується у виразі; окремим рядком вони рівнозначні.
+  </details>
+  <details><summary>Що виведе: <code>int i = 5; i = i++; System.out.println(i);</code></summary>
+    <code>5</code>. <code>i++</code> повертає старе значення 5 і збільшує <code>i</code> до 6, а потім присвоєння записує в <code>i</code> повернене 5.
+  </details>
+  <details><summary>Що таке унарний, бінарний і тернарний оператор?</summary>
+    За кількістю операндів: унарний працює з одним (<code>++</code>, <code>--</code>, <code>!</code>, унарний мінус), бінарний — з двома (<code>+</code>, <code>==</code>, <code>&amp;&amp;</code>), тернарний — з трьома; у Java він один: <code>умова ? a : b</code>.
+  </details>
+  <details><summary>Чи можна застосувати <code>++</code> до <code>Integer</code>? Що станеться?</summary>
+    Можна: відбувається unboxing, збільшення і autoboxing у новий об'єкт <code>Integer</code> (бо обгортки immutable). Якщо змінна дорівнює <code>null</code> — буде <code>NullPointerException</code>.
+  </details>
+
+  <!-- ============================================================ -->
+  <h2>12. Практика</h2>
+  <p>Завдання — у файлі <code>D:\QA\Java\Task04.java</code>, приклади уроку — у <code>Lesson04_Increment.java</code>. У «вгадай» — <b>спершу здогад</b>, у складних — табличка по кроках у коментарі.</p>
+
+  <div class="task">
+    <h3>Завдання 1. Лічильник кошика <span class="level">легке</span></h3>
+    <p>Кошик порожній (<code>0</code>). Додай три товари через <code>++</code>, видали один через <code>--</code>. Виведи <code>У кошику: 2</code>.</p>
+  </div>
+  <div class="task">
+    <h3>Завдання 2. Вгадай: <code>b = a++</code> <span class="level">легке</span></h3>
+  </div>
+  <div class="task">
+    <h3>Завдання 3. Вгадай: <code>b = ++a</code> <span class="level">легке</span></h3>
+  </div>
+  <div class="task">
+    <h3>Завдання 4. Вгадай: друк з <code>--</code> <span class="level">середнє</span></h3>
+    <p>Три <code>println</code> підряд з <code>attempts--</code>, <code>attempts</code>, <code>--attempts</code>.</p>
+  </div>
+  <div class="task">
+    <h3>Завдання 5. Пастка <code>i = i++</code> <span class="level">середнє</span></h3>
+  </div>
+  <div class="task">
+    <h3>Завдання 6. Два <code>++</code> в одному виразі <span class="level">складне</span></h3>
+    <p><code>int x = 3; int y = x++ + x++;</code> — табличка по кроках, потім перевірка.</p>
+  </div>
+  <div class="task">
+    <h3>Завдання 7. Літера <span class="level">легке</span></h3>
+    <p>Що буде, якщо до <code>char</code> зі значенням <code>'Y'</code> застосувати <code>++</code>?</p>
+  </div>
+  <div class="task">
+    <h3>Завдання 8. Співбесіда <span class="level">головне</span></h3>
+    <p>«Чим відрізняється <code>i++</code> від <code>++i</code>?» — 2–3 речення своїми словами.</p>
+  </div>
+
+  <p>Готово — скажи «перевір».</p>
+</main>
+</body>
+</html>

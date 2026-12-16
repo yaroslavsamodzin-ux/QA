@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Урок 2: int vs Integer</title>
+<link rel="stylesheet" href="lesson.css">
+</head>
+<body>
+<main>
+  <div class="crumbs"><a href="../roadmap.html">Роадмап</a> · Етап 1 · Урок 2</div>
+  <h1>int vs Integer: примітиви й обгортки</h1>
+  <p class="lead">Одне з перших питань на співбесіді. І одна з найчастіших причин падіння автотестів — <code>NullPointerException</code>.</p>
+
+  <!-- ============================================================ -->
+  <h2>1. Навіщо це автоматизатору</h2>
+  <p>Тест бере зі сторінки ціну, кількість, кількість товарів у кошику — і все це приходить <b>текстом</b>. Щоб порівняти «в кошику 3 товари» з очікуваним, текст треба перетворити на число. А якщо елемента не знайшлося — значення може бути порожнім. Обидві ситуації — рівно про цей урок.</p>
+
+  <!-- ============================================================ -->
+  <h2>2. Дві коробки для числа</h2>
+  <div class="kid">
+    <b><code>int</code></b> — монетка в кишені. Вона завжди є: навіть якщо ти нічого не поклав, там лежить нуль. Порожньою кишеня бути не може.<br><br>
+    <b><code>Integer</code></b> — монетка в коробочці. Коробочку можна відкрити й дістати монетку, а можна тримати <b>порожню</b> коробочку — без монетки взагалі. Порожня коробочка в Java зветься <code>null</code>.
+  </div>
+<pre><code>int coinInPocket = 5;
+Integer coinInBox = 5;
+Integer emptyBox = null;     <span class="cm">// можна: коробочка порожня</span>
+int nothing = null;          <span class="cm">// ПОМИЛКА компіляції: кишеня не буває порожньою</span></code></pre>
+  <p><code>int</code> — це <b>примітив</b>: найпростіша річ, яку Java вміє тримати. <code>Integer</code> — <b>обгортка</b> (wrapper): об'єкт, всередині якого лежить <code>int</code>.</p>
+
+  <!-- ============================================================ -->
+  <h2>3. Вісім примітивів і їхні обгортки</h2>
+  <p>Примітиви пишуться з маленької літери, обгортки — з великої. Різниця між <code>byte</code>, <code>short</code>, <code>int</code>, <code>long</code> — лише в розмірі кишені: скільки великих чисел туди влазить.</p>
+  <div class="table-wrap"><table>
+    <tr><th>Примітив</th><th>Обгортка</th><th>Що лежить</th><th>Розмір</th><th>Як часто знадобиться</th></tr>
+    <tr><td><code>int</code></td><td><code>Integer</code></td><td>ціле число до ~2,1 млрд</td><td>4 байти</td><td>постійно</td></tr>
+    <tr><td><code>long</code></td><td><code>Long</code></td><td>дуже велике ціле (час у мілісекундах, ID)</td><td>8 байтів</td><td>часто</td></tr>
+    <tr><td><code>double</code></td><td><code>Double</code></td><td>число з комою</td><td>8 байтів</td><td>часто</td></tr>
+    <tr><td><code>boolean</code></td><td><code>Boolean</code></td><td><code>true</code> / <code>false</code></td><td>—</td><td>постійно</td></tr>
+    <tr><td><code>char</code></td><td><code>Character</code></td><td>одна літера</td><td>2 байти</td><td>іноді</td></tr>
+    <tr><td><code>byte</code></td><td><code>Byte</code></td><td>маленьке ціле (−128…127)</td><td>1 байт</td><td>рідко (файли)</td></tr>
+    <tr><td><code>short</code></td><td><code>Short</code></td><td>ціле до ~32 тис.</td><td>2 байти</td><td>майже ніколи</td></tr>
+    <tr><td><code>float</code></td><td><code>Float</code></td><td>число з комою, менш точне</td><td>4 байти</td><td>майже ніколи</td></tr>
+  </table></div>
+  <div class="rule">Примітивів рівно 8. Усе інше в Java — <code>String</code>, <code>Integer</code>, <code>List</code>, твої класи — це об'єкти.</div>
+
+  <div class="trap">
+    Кишеня має дно. Якщо в повну кишеню <code>int</code> покласти ще одну монетку, число «перекидається» на найменше від'ємне — як лічильник кілометрів у старій машині, що після 999999 показує 000000.
+<pre><code>int max = Integer.MAX_VALUE;     <span class="cm">// 2147483647</span>
+System.out.println(max + 1);     <span class="out">// -2147483648</span></code></pre>
+    Java не попереджає — просто рахує далі неправильно. Тому для великих чисел беруть <code>long</code>.
+  </div>
+
+  <!-- ============================================================ -->
+  <h2>4. Навіщо взагалі коробочка?</h2>
+
+  <h3>4.1. Вона може бути порожньою</h3>
+  <div class="kid">Тобі кажуть: «Скільки грошей у тебе в коробочці?» Відповідь «0» і відповідь «коробочки ще не принесли» — різні. <code>int</code> вміє сказати тільки «0». <code>Integer</code> вміє сказати «ще нічого не знаю» — <code>null</code>.</div>
+<pre><code>Integer discount = null;   <span class="cm">// знижку ще не завантажили — це не те саме, що знижка 0</span></code></pre>
+
+  <h3>4.2. У неї є корисні кнопки</h3>
+  <p>Обгортка — об'єкт, а в об'єктів є методи. Найважливіші для автотестів:</p>
+<pre><code>int count  = Integer.parseInt("42");      <span class="cm">// текст "42" → число 42</span>
+double sum = Double.parseDouble("19.99"); <span class="cm">// текст → число з комою</span>
+boolean ok = Boolean.parseBoolean("true");
+
+System.out.println(Integer.MAX_VALUE);    <span class="out">// 2147483647</span>
+System.out.println(Integer.MIN_VALUE);    <span class="out">// -2147483648</span></code></pre>
+  <div class="trap">
+    <code>Integer.parseInt</code> розуміє тільки чисті цифри. Текст зі сторінки часто «брудний»:
+<pre><code>Integer.parseInt("1 500");     <span class="cm">// NumberFormatException — пробіл</span>
+Integer.parseInt("1500 ₴");    <span class="cm">// NumberFormatException — валюта</span>
+Integer.parseInt("19.99");     <span class="cm">// NumberFormatException — це не ціле</span></code></pre>
+    Спершу чистимо текст, потім перетворюємо. Як чистити — розберемо в уроці про <code>String</code>.
+  </div>
+
+  <h3>4.3. Колекції приймають тільки коробочки</h3>
+  <div class="kid">Шафа для зберігання (список) приймає тільки речі в коробках — так їх зручно ставити на полиці. Монетку без коробки туди не покладеш.</div>
+<pre><code>List&lt;Integer&gt; prices = new ArrayList&lt;&gt;();  <span class="cm">// так можна</span>
+List&lt;int&gt; prices2;                           <span class="cm">// ПОМИЛКА: примітив у колекцію не можна</span></code></pre>
+  <p>Колекції будуть на етапі 4 — поки просто запам'ятай, що вони працюють лише з обгортками.</p>
+
+  <!-- ============================================================ -->
+  <h2>5. Autoboxing і unboxing — Java пакує сама</h2>
+  <div class="kid">Уяви ввічливого продавця: даєш йому монетку там, де треба коробочку, — він сам кладе її в коробочку (<b>autoboxing</b>). Просиш монетку, а в тебе коробочка — він сам відкриває й дістає (<b>unboxing</b>). Тобі нічого робити не треба.</div>
+<pre><code>Integer packed = 10;     <span class="cm">// autoboxing: int 10 → Integer</span>
+int unpacked = packed;   <span class="cm">// unboxing:   Integer → int 10</span>
+int sum = packed + 5;    <span class="cm">// unboxing, потім звичайне додавання → 15</span></code></pre>
+  <p>Це зручно, але саме через «невидиму» розпаковку з'являються дві пастки нижче.</p>
+
+  <!-- ============================================================ -->
+  <h2>6. Пастка №1: <code>==</code> порівнює коробочки, а не монетки</h2>
+  <div class="kid">
+    Дві однакові коробочки з п'ятьма гривнями. Питання 1: «Це <b>та сама</b> коробочка?» — ні, їх дві. Питання 2: «В них <b>однакові</b> гроші?» — так.<br><br>
+    Для об'єктів <code>==</code> задає питання 1, а <code>equals</code> — питання 2.
+  </div>
+  <p>Щоб було веселіше, Java тримає на складі <b>готові</b> коробочки для чисел від −128 до 127 і всім видає ту саму. Для більших чисел пакує нову щоразу:</p>
+<pre><code>Integer a = 127, b = 127;
+System.out.println(a == b);       <span class="out">// true  — обом видали ту саму готову коробочку</span>
+
+Integer c = 128, d = 128;
+System.out.println(c == d);       <span class="out">// false — дві різні коробочки!</span>
+System.out.println(c.equals(d));  <span class="out">// true  — гроші однакові</span></code></pre>
+  <p>Найпідступніше: на тестових даних (кількість 1, 2, 3) все працює, а на реальних (ціна 1500) — ламається.</p>
+
+  <p>А якщо з одного боку коробочка, а з другого — монетка? Тоді Java розпаковує коробочку й порівнює монетки:</p>
+<pre><code>Integer x = 1000;
+int y = 1000;
+System.out.println(x == y);       <span class="out">// true — x розпакували, порівнюються числа</span></code></pre>
+  <div class="rule">Примітиви порівнюємо через <code>==</code>. Обгортки та будь-які об'єкти (включно з <code>String</code>) — через <code>equals</code>.</div>
+
+  <!-- ============================================================ -->
+  <h2>7. Пастка №2: розпакувати порожню коробочку</h2>
+  <div class="kid">Продавець бере коробочку, щоб дістати монетку, — а коробочки немає взагалі. Він розгублено падає. Так і програма.</div>
+<pre><code>Integer nothing = null;
+int boom = nothing;               <span class="cm">// NullPointerException</span>
+int boom2 = nothing + 1;          <span class="cm">// теж NullPointerException — розпаковка прихована</span></code></pre>
+  <p><code>NullPointerException</code> (NPE) — найчастіша помилка в Java. Вона завжди означає одне: «ти спробував щось зробити з порожнечею». Перед розпаковкою перевіряй:</p>
+<pre><code>if (nothing != null) {
+    int safe = nothing;
+}</code></pre>
+
+  <!-- ============================================================ -->
+  <h2>8. Шпаргалка</h2>
+  <div class="table-wrap"><table>
+    <tr><th></th><th><code>int</code></th><th><code>Integer</code></th></tr>
+    <tr><td>Що це</td><td>примітив</td><td>об'єкт-обгортка</td></tr>
+    <tr><td>Може бути <code>null</code></td><td>ні (за замовчуванням <code>0</code>)</td><td>так (за замовчуванням <code>null</code>)</td></tr>
+    <tr><td>Має методи</td><td>ні</td><td>так: <code>parseInt</code>, <code>MAX_VALUE</code>, <code>equals</code>…</td></tr>
+    <tr><td>Можна в колекцію</td><td>ні</td><td>так</td></tr>
+    <tr><td>Порівнювати через</td><td><code>==</code></td><td><code>equals</code></td></tr>
+    <tr><td>Швидкість / пам'ять</td><td>швидше, менше</td><td>трохи повільніше, більше</td></tr>
+  </table></div>
+
+  <!-- ============================================================ -->
+  <h2>9. Питання зі співбесіди</h2>
+  <p>Спершу спробуй відповісти вголос, потім відкрий.</p>
+  <details><summary>Чим відрізняється int від Integer?</summary>
+    <code>int</code> — примітивний тип, зберігає саме число і не може бути <code>null</code>. <code>Integer</code> — клас-обгортка над <code>int</code>: це об'єкт, він може бути <code>null</code>, має корисні методи (<code>parseInt</code>, <code>valueOf</code>) і може зберігатися в колекціях. Між ними Java автоматично конвертує — autoboxing і unboxing.
+  </details>
+  <details><summary>Що таке autoboxing і unboxing?</summary>
+    Автоматичне перетворення примітиву в обгортку (<code>int → Integer</code>, autoboxing) і назад (<code>Integer → int</code>, unboxing). Робить компілятор, без нашої участі.
+  </details>
+  <details><summary>Що виведе <code>Integer a = 128, b = 128; a == b</code>? Чому?</summary>
+    <code>false</code>. <code>==</code> для об'єктів порівнює посилання — чи це той самий об'єкт. Java кешує об'єкти <code>Integer</code> лише в діапазоні −128…127 (Integer cache), тож для 128 створюються два різні об'єкти. Порівнювати треба через <code>equals</code>.
+  </details>
+  <details><summary>Коли може виникнути NullPointerException з Integer?</summary>
+    Під час unboxing <code>null</code>: присвоєння в <code>int</code>, арифметика, порівняння з примітивом. Розпаковка неявна, тому помилку легко пропустити в коді.
+  </details>
+  <details><summary>Скільки примітивних типів у Java? Назви.</summary>
+    Вісім: <code>byte</code>, <code>short</code>, <code>int</code>, <code>long</code>, <code>float</code>, <code>double</code>, <code>char</code>, <code>boolean</code>.
+  </details>
+
+  <!-- ============================================================ -->
+  <h2>10. Практика</h2>
+  <p>Усі завдання — у файлі <code>D:\QA\Java\Task02.java</code>. Відкрий його в IntelliJ, роби по черзі, запускай після кожного. Приклади з цього уроку можна запускати з <code>Lesson02_Wrappers.java</code>.</p>
+
+  <div class="task">
+    <h3>Завдання 1. Ціна з тексту <span class="level">легке</span></h3>
+    <p>Тест прочитав зі сторінки <code>"1500"</code> (ціна) і <code>"2"</code> (кількість). Перетвори обидва в <code>int</code> і виведи <code>До сплати: 3000</code>.</p>
+    <details><summary>Підказка</summary><code>Integer.parseInt(...)</code>, потім помнож, потім <code>sout</code> з <code>+</code>.</details>
+  </div>
+
+  <div class="task">
+    <h3>Завдання 2. Вгадай: дві коробочки по 1000 <span class="level">легке</span></h3>
+    <p>Спершу запиши в коментар свій здогад для <code>x == y</code> і <code>x.equals(y)</code>, потім перевір.</p>
+  </div>
+
+  <div class="task">
+    <h3>Завдання 3. Вгадай: коробочка і монетка <span class="level">середнє</span></h3>
+    <p><code>Integer x = 1000; int y = 1000;</code> — що дасть <code>x == y</code>? Чому не так, як у завданні 2?</p>
+  </div>
+
+  <div class="task">
+    <h3>Завдання 4. Переповнена кишеня <span class="level">середнє</span></h3>
+    <p>Створи <code>int</code> з найбільшим можливим значенням, додай 1 і виведи. Потім зроби те саме з <code>long</code>. Поясни в коментарі різницю.</p>
+    <details><summary>Підказка</summary>Найбільше <code>int</code> — <code>Integer.MAX_VALUE</code>. Для <code>long</code>: <code>long big = Integer.MAX_VALUE;</code> і далі <code>+ 1</code>.</details>
+  </div>
+
+  <div class="task">
+    <h3>Завдання 5. Злови NPE <span class="level">середнє</span></h3>
+    <p>Створи <code>Integer discount = null;</code> і порахуй <code>int finalPrice = 1500 - discount;</code>. Запусти. Знайди в тексті помилки <b>назву</b> помилки і <b>номер рядка</b>, де вона сталася, — випиши в коментар. Потім закоментуй рядок, щоб файл запускався далі.</p>
+  </div>
+
+  <div class="task">
+    <h3>Завдання 6. Співбесіда <span class="level">головне</span></h3>
+    <p>Своїми словами, 2–3 речення, у коментарі: «Чим відрізняється <code>int</code> від <code>Integer</code>?» Не підглядай у розділ 9 — спершу напиши, потім звір.</p>
+  </div>
+
+  <p>Готово — скажи, я перевірю код і відповіді.</p>
+</main>
+</body>
+</html>

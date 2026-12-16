@@ -1,0 +1,17 @@
+# --- Mobile (Appium) ---
+Appium-Python-Client
+selenium
+
+# --- Test runner ---
+pytest
+pytest-html
+pytest-xdist
+
+# --- Utils ---
+python-dotenv
+requests
+
+# --- Перенесено зі старого D:\QA\.venv ---
+playwright
+beautifulsoup4
+lxml

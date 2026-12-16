@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Урок 5: логічні оператори</title>
+<link rel="stylesheet" href="lesson.css">
+</head>
+<body>
+<main>
+  <div class="crumbs"><a href="../roadmap.html">Роадмап</a> · Етап 1 · Урок 5 · попередній: <a href="04-increment.html">інкремент і декремент</a></div>
+  <h1>Логічні оператори: <code>&amp;&amp;</code>, <code>||</code>, <code>!</code>, <code>^</code>, <code>&amp;</code>, <code>|</code></h1>
+  <p class="lead">З нотаток тімліда: «логические операции… пайпы, ксор, ор». «Пайпи» — це вертикальні риски <code>|</code> і <code>||</code>.</p>
+
+  <!-- ============================================================ -->
+  <h2>1. Навіщо це автоматизатору</h2>
+  <p>Тест постійно вирішує «так чи ні»: кнопка видима <b>і</b> активна? Ціна більша за нуль <b>і</b> менша за мільйон? Елемент не знайшли <b>і</b> спроби ще лишились — чекаємо далі? Кожне таке рішення збирається з логічних операторів. А правильний порядок умов рятує від <code>NullPointerException</code> — це буде в розділі 7.</p>
+
+  <!-- ============================================================ -->
+  <h2>2. Звідки береться <code>true</code> і <code>false</code></h2>
+  <p>Логічні оператори працюють тільки з <code>boolean</code>. Найчастіше цей <code>boolean</code> народжується з порівняння:</p>
+  <div class="table-wrap"><table>
+    <tr><th>Оператор</th><th>Питання</th><th>Приклад (<code>price = 1500</code>)</th></tr>
+    <tr><td><code>&gt;</code></td><td>більше?</td><td><code>price &gt; 1000</code> → <code>true</code></td></tr>
+    <tr><td><code>&lt;</code></td><td>менше?</td><td><code>price &lt; 1000</code> → <code>false</code></td></tr>
+    <tr><td><code>&gt;=</code></td><td>більше або дорівнює?</td><td><code>price &gt;= 1500</code> → <code>true</code></td></tr>
+    <tr><td><code>&lt;=</code></td><td>менше або дорівнює?</td><td><code>price &lt;= 1499</code> → <code>false</code></td></tr>
+    <tr><td><code>==</code></td><td>дорівнює?</td><td><code>price == 1500</code> → <code>true</code></td></tr>
+    <tr><td><code>!=</code></td><td>не дорівнює?</td><td><code>price != 1500</code> → <code>false</code></td></tr>
+  </table></div>
+  <div class="trap"><code>=</code> — «поклади в коробку». <code>==</code> — «порівняй». Один знак замість двох — і замість питання ти перезаписуєш змінну. А для об'єктів, нагадаю з уроку 3, замість <code>==</code> беремо <code>equals</code>.</div>
+
+  <!-- ============================================================ -->
+  <h2>3. <code>&amp;&amp;</code> — «І»: потрібні обидві умови</h2>
+  <div class="kid">На атракціон пускають, якщо зріст від 120 см <b>і</b> є квиток. Високий без квитка — не пустять. З квитком, але малий — теж ні. Тільки коли <b>обидва</b> «так».</div>
+<pre><code>int height = 130;
+boolean hasTicket = true;
+boolean canRide = height &gt;= 120 &amp;&amp; hasTicket;   <span class="out">// true</span></code></pre>
+  <div class="table-wrap"><table>
+    <tr><th>A</th><th>B</th><th>A <code>&amp;&amp;</code> B</th></tr>
+    <tr><td>true</td><td>true</td><td><b>true</b></td></tr>
+    <tr><td>true</td><td>false</td><td>false</td></tr>
+    <tr><td>false</td><td>true</td><td>false</td></tr>
+    <tr><td>false</td><td>false</td><td>false</td></tr>
+  </table></div>
+  <div class="rule"><code>&amp;&amp;</code> дає <code>true</code> лише в одному випадку з чотирьох: коли обидві частини <code>true</code>.</div>
+
+  <!-- ============================================================ -->
+  <h2>4. <code>||</code> — «АБО»: досить однієї</h2>
+  <div class="kid">Знижку на квиток дають, якщо ти студент <b>або</b> пенсіонер. Одного з двох досить. Обидва одразу — теж підходить.</div>
+<pre><code>boolean isStudent = false;
+boolean isPensioner = true;
+boolean discount = isStudent || isPensioner;   <span class="out">// true</span></code></pre>
+  <div class="table-wrap"><table>
+    <tr><th>A</th><th>B</th><th>A <code>||</code> B</th></tr>
+    <tr><td>true</td><td>true</td><td>true</td></tr>
+    <tr><td>true</td><td>false</td><td>true</td></tr>
+    <tr><td>false</td><td>true</td><td>true</td></tr>
+    <tr><td>false</td><td>false</td><td><b>false</b></td></tr>
+  </table></div>
+  <div class="rule"><code>||</code> дає <code>false</code> лише в одному випадку: коли обидві частини <code>false</code>.</div>
+
+  <!-- ============================================================ -->
+  <h2>5. <code>!</code> — «НЕ»: навпаки</h2>
+  <div class="kid">Гра «навпаки»: кажуть «день» — відповідаєш «ніч». <code>!</code> перевертає <code>true</code> на <code>false</code> і навпаки.</div>
+<pre><code>boolean isLoggedIn = false;
+boolean showLoginButton = !isLoggedIn;   <span class="out">// true — не залогінений, показуємо «Увійти»</span></code></pre>
+  <p><code>!</code> — <b>унарний</b> оператор (один операнд, урок 4). Решта в цьому уроці — <b>бінарні</b>.</p>
+
+  <!-- ============================================================ -->
+  <h2>6. <code>^</code> — XOR, «виключне АБО»</h2>
+  <div class="kid">«Будеш чай <b>або</b> каву?» — бери щось одне. Обидва одразу не можна, і нічого — теж не варіант. <code>^</code> дає <code>true</code>, тільки коли <b>рівно одна</b> частина <code>true</code>.<br><br>
+  Ще одна картинка — вимикач світла на сходах: дві клавіші, внизу й нагорі. Світло горить, коли клавіші в <b>різних</b> положеннях.</div>
+  <div class="table-wrap"><table>
+    <tr><th>A</th><th>B</th><th>A <code>||</code> B</th><th>A <code>^</code> B</th></tr>
+    <tr><td>true</td><td>true</td><td>true</td><td><b>false</b> ← тут різниця</td></tr>
+    <tr><td>true</td><td>false</td><td>true</td><td>true</td></tr>
+    <tr><td>false</td><td>true</td><td>true</td><td>true</td></tr>
+    <tr><td>false</td><td>false</td><td>false</td><td>false</td></tr>
+  </table></div>
+  <div class="rule">XOR = «вони різні?». Однакові (обидва <code>true</code> або обидва <code>false</code>) → <code>false</code>. Різні → <code>true</code>.</div>
+  <p>У тестах трапляється рідко — наприклад, «має бути показана <b>рівно одна</b> з двох кнопок: або “Увійти”, або “Вийти”».</p>
+
+  <!-- ============================================================ -->
+  <h2>7. Короткий цикл (short-circuit) — найважливіше в уроці</h2>
+  <div class="kid">
+    <b><code>&amp;&amp;</code> — лінивий охоронець.</b> Перевіряє умови по черзі. Почув перше «ні» — далі не питає: однаково не пустить.<br><br>
+    <b><code>||</code> — теж лінивий, але навпаки.</b> Почув перше «так» — далі не питає: однаково пустить.
+  </div>
+  <p>Тобто друга частина <code>&amp;&amp;</code> або <code>||</code> <b>може взагалі не виконатися</b>. І це не баг, а дуже корисна властивість. Згадай урок 3 — порожню записку:</p>
+<pre><code>String promo = null;
+
+<span class="cm">// ✅ безпечно: якщо promo == null, ліва частина false, і до promo.length() Java не доходить</span>
+boolean ok = promo != null &amp;&amp; promo.length() &gt; 3;      <span class="out">// false</span>
+
+<span class="cm">// ❌ NPE: спершу йде promo.length(), а записка порожня</span>
+boolean boom = promo.length() &gt; 3 &amp;&amp; promo != null;</code></pre>
+  <div class="rule">Перевірка на <code>null</code> — <b>завжди зліва</b> від <code>&amp;&amp;</code>. Порядок умов має значення: Java йде зліва направо.</div>
+
+  <!-- ============================================================ -->
+  <h2>8. <code>&amp;</code> і <code>|</code> — сумлінні охоронці</h2>
+  <div class="kid">Одинарні <code>&amp;</code> і <code>|</code> — сумлінні охоронці: вони <b>завжди</b> перевіряють усі умови до кінця, навіть коли відповідь уже зрозуміла.</div>
+  <p>Результат (<code>true</code>/<code>false</code>) у них такий самий, як у <code>&amp;&amp;</code> і <code>||</code>. Різниця — лише в тому, чи виконається права частина. Помітно це, коли права частина щось <b>змінює</b>:</p>
+<pre><code>int lazy = 0;
+boolean r1 = false &amp;&amp; (++lazy &gt; 0);   <span class="cm">// права частина пропущена</span>
+<span class="out">// lazy = 0</span>
+
+int diligent = 0;
+boolean r2 = false &amp; (++diligent &gt; 0);  <span class="cm">// права частина виконалась</span>
+<span class="out">// diligent = 1</span></code></pre>
+  <div class="table-wrap"><table>
+    <tr><th></th><th>Лінивий (short-circuit)</th><th>Сумлінний</th></tr>
+    <tr><td>І</td><td><code>&amp;&amp;</code></td><td><code>&amp;</code></td></tr>
+    <tr><td>АБО</td><td><code>||</code></td><td><code>|</code></td></tr>
+    <tr><td>Права частина</td><td>може не виконатись</td><td>виконується завжди</td></tr>
+    <tr><td>На практиці</td><td>майже завжди беремо ці</td><td>майже ніколи</td></tr>
+  </table></div>
+  <div class="trap">Межа правила: <code>&amp;</code> і <code>|</code> — логічні оператори <b>тільки між <code>boolean</code></b>. Між числами (<code>5 &amp; 3</code>) вони стають <b>побітовими</b> — працюють з окремими бітами числа. Цю тему тімлід сказав пропустити, тож просто знай, що вона існує.</div>
+
+  <!-- ============================================================ -->
+  <h2>9. Пріоритет: хто рахується першим</h2>
+  <div class="kid">Як у математиці множення робиться раніше за додавання, так і тут: <code>!</code> раніше за <code>&amp;&amp;</code>, а <code>&amp;&amp;</code> раніше за <code>||</code>.</div>
+<pre><code>true || false &amp;&amp; false      <span class="out">// true  — це true || (false &amp;&amp; false)</span>
+(true || false) &amp;&amp; false    <span class="out">// false — дужки змінили порядок</span></code></pre>
+  <div class="rule">Не покладайся на пам'ять — <b>став дужки</b>. <code>(a || b) &amp;&amp; c</code> читається одразу, без загадок.</div>
+
+  <!-- ============================================================ -->
+  <h2>10. Шпаргалка</h2>
+  <div class="table-wrap"><table>
+    <tr><th>Оператор</th><th>Назва</th><th><code>true</code>, коли…</th><th>Короткий цикл</th></tr>
+    <tr><td><code>&amp;&amp;</code></td><td>І (AND)</td><td>обидві <code>true</code></td><td>так — стоп на першому <code>false</code></td></tr>
+    <tr><td><code>||</code></td><td>АБО (OR)</td><td>хоч одна <code>true</code></td><td>так — стоп на першому <code>true</code></td></tr>
+    <tr><td><code>!</code></td><td>НЕ (NOT)</td><td>операнд <code>false</code></td><td>—</td></tr>
+    <tr><td><code>^</code></td><td>XOR</td><td>рівно одна <code>true</code> (різні)</td><td>ні</td></tr>
+    <tr><td><code>&amp;</code></td><td>І без короткого циклу</td><td>обидві <code>true</code></td><td>ні — рахує все</td></tr>
+    <tr><td><code>|</code></td><td>АБО без короткого циклу</td><td>хоч одна <code>true</code></td><td>ні — рахує все</td></tr>
+  </table></div>
+
+  <!-- ============================================================ -->
+  <h2>11. Питання зі співбесіди</h2>
+  <details><summary>Чим відрізняється <code>&amp;&amp;</code> від <code>&amp;</code> (і <code>||</code> від <code>|</code>)?</summary>
+    Для <code>boolean</code> результат однаковий. <code>&amp;&amp;</code> і <code>||</code> — оператори з коротким циклом (short-circuit): якщо результат зрозумілий з лівої частини, права не обчислюється. <code>&amp;</code> і <code>|</code> обчислюють обидві частини завжди. Тому <code>obj != null &amp;&amp; obj.method()</code> безпечний, а з <code>&amp;</code> буде <code>NullPointerException</code>. Для цілих чисел <code>&amp;</code> і <code>|</code> — побітові операції.
+  </details>
+  <details><summary>Що таке short-circuit evaluation?</summary>
+    Обчислення за коротким циклом: <code>&amp;&amp;</code> зупиняється на першому <code>false</code>, <code>||</code> — на першому <code>true</code>, бо далі результат уже не зміниться. Використовується для безпечних перевірок на <code>null</code> і щоб не виконувати зайві дорогі обчислення.
+  </details>
+  <details><summary>Що таке XOR? Коли він дає true?</summary>
+    Виключне АБО, оператор <code>^</code>. Дає <code>true</code>, коли операнди різні — рівно один з них <code>true</code>. Якщо обидва <code>true</code> або обидва <code>false</code> — <code>false</code>.
+  </details>
+  <details><summary>Що виведе <code>true || false &amp;&amp; false</code>?</summary>
+    <code>true</code>. <code>&amp;&amp;</code> має вищий пріоритет, тому це <code>true || (false &amp;&amp; false)</code> = <code>true || false</code> = <code>true</code>.
+  </details>
+
+  <!-- ============================================================ -->
+  <h2>12. Практика</h2>
+  <p>Завдання — у файлі <code>D:\QA\Java\Task05.java</code>, приклади уроку — у <code>Lesson05_Logic.java</code>. Як завжди: <b>спершу здогад</b>, потім запуск.</p>
+
+  <div class="task">
+    <h3>Завдання 1. Атракціон <span class="level">легке</span></h3>
+    <p>Пускають, якщо зріст від 120 <b>і</b> є квиток. Збери умову в <code>boolean canRide</code> і виведи.</p>
+  </div>
+  <div class="task">
+    <h3>Завдання 2. Знижка <span class="level">легке</span></h3>
+    <p>Знижка є, якщо студент <b>або</b> пенсіонер. Збери умову в <code>boolean hasDiscount</code>.</p>
+  </div>
+  <div class="task">
+    <h3>Завдання 3. Кнопка «Увійти» <span class="level">легке</span></h3>
+    <p>Показуємо кнопку, якщо користувач <b>не</b> залогінений. Використай <code>!</code>.</p>
+  </div>
+  <div class="task">
+    <h3>Завдання 4. Таблиця XOR <span class="level">середнє</span></h3>
+    <p>Вгадай усі 4 комбінації <code>^</code>, потім перевір.</p>
+  </div>
+  <div class="task">
+    <h3>Завдання 5. Безпечний промокод <span class="level">середнє</span></h3>
+    <p>Напиши умову «промокод є <b>і</b> довший за 3 символи», яка не падає, коли промокод <code>null</code>. Потім поміняй частини місцями, запусти, подивись на помилку — і поверни як було.</p>
+  </div>
+  <div class="task">
+    <h3>Завдання 6. Лінивий і сумлінний <span class="level">середнє</span></h3>
+    <p>Вгадай значення лічильників після <code>&amp;&amp;</code>, <code>&amp;</code>, <code>||</code> і <code>|</code>.</p>
+  </div>
+  <div class="task">
+    <h3>Завдання 7. Пріоритет <span class="level">складне</span></h3>
+    <p>Три вирази без дужок і з дужками — вгадай кожен.</p>
+  </div>
+  <div class="task">
+    <h3>Завдання 8. Тест кнопки <span class="level">складне</span></h3>
+    <p>Кнопка «Купити» має бути активна, якщо товар у наявності <b>і</b> кількість від 1 до 10 включно. Збери умову з трьох порівнянь.</p>
+  </div>
+  <div class="task">
+    <h3>Завдання 9. Співбесіда <span class="level">головне</span></h3>
+    <p>«Чим відрізняється <code>&amp;&amp;</code> від <code>&amp;</code>?» — 2–3 речення своїми словами.</p>
+  </div>
+
+  <p>Готово — скажи «перевір».</p>
+</main>
+</body>
+</html>

@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Урок 6: тернарний оператор</title>
+<link rel="stylesheet" href="lesson.css">
+</head>
+<body>
+<main>
+  <div class="crumbs"><a href="../roadmap.html">Роадмап</a> · Етап 1 · Урок 6 · попередній: <a href="05-logic.html">логічні оператори</a></div>
+  <h1>Тернарний оператор <code>? :</code></h1>
+  <p class="lead">З нотаток тімліда: «тернарный». Це скорочений «якщо — то — інакше», який одразу <b>видає значення</b>.</p>
+
+  <!-- ============================================================ -->
+  <h2>1. Навіщо це автоматизатору</h2>
+  <p>У тестах постійно треба вибрати одне з двох: статус <code>"PASSED"</code> чи <code>"FAILED"</code>, браузер з вікном чи без (<code>headless</code>), очікуваний текст українською чи англійською, ім'я користувача чи «Гість». Писати на кожен такий вибір <code>if-else</code> на 5 рядків довго. Тернарний оператор робить те саме в один рядок. І його точно спитають на співбесіді.</p>
+
+  <!-- ============================================================ -->
+  <h2>2. Як він читається</h2>
+  <div class="kid">Мама перед виходом: «Дощ? <b>Тоді</b> парасолька, <b>інакше</b> кепка». Одне питання, дві готові відповіді, і в руки ти отримуєш рівно одну річ.</div>
+<pre><code>boolean isRaining = true;
+String take = isRaining ? "парасолька" : "кепка";
+<span class="cm">//            питання    так           ні</span>
+System.out.println("Беремо: " + take);   <span class="out">// Беремо: парасолька</span></code></pre>
+  <p>Схема завжди однакова:</p>
+<pre><code>умова ? значенняЯкщоTrue : значенняЯкщоFalse</code></pre>
+  <ul>
+    <li><code>?</code> читай як «якщо так, то…»</li>
+    <li><code>:</code> читай як «…інакше»</li>
+  </ul>
+  <p>Умова — будь-який <code>boolean</code> з уроку 5: порівняння, <code>&amp;&amp;</code>, <code>||</code>, <code>!</code>.</p>
+  <div class="rule">Чому «тернарний»: у нього <b>три</b> частини (операнди). Згадай урок 4: унарний <code>++</code> має одну частину, бінарний <code>+</code> дві. Тернарний оператор у Java <b>один-єдиний</b>, тому його часто так і називають — «тернарний».</div>
+
+  <!-- ============================================================ -->
+  <h2>3. Те саме через <code>if-else</code></h2>
+<pre><code>String take;
+if (isRaining) {
+    take = "парасолька";
+} else {
+    take = "кепка";
+}</code></pre>
+  <p>Результат той самий, але 6 рядків замість одного. Ось ще приклади з тестів:</p>
+<pre><code>int failed = 0;
+String status = failed == 0 ? "PASSED" : "FAILED";   <span class="out">// PASSED</span>
+
+int a = 7, b = 12;
+int max = a &gt; b ? a : b;                              <span class="out">// 12</span></code></pre>
+
+  <!-- ============================================================ -->
+  <h2>4. Головна різниця: тернарний <b>видає значення</b></h2>
+  <div class="kid"><code>if-else</code> — це <b>дорожній вказівник</b>: «наліво — в магазин, направо — додому». Він каже, <b>куди йти й що робити</b>. Тернарний — це <b>автомат з іграшками</b>: натиснув кнопку — і в руку випала <b>річ</b>. З автомата завжди щось випадає, а «піти кудись» автомат не вміє.</div>
+  <p>Тому тернарний можна поставити туди, де потрібне значення: праворуч від <code>=</code>, у <code>println(...)</code>, у склеювання рядка. А <code>if</code> — ні.</p>
+  <div class="trap"><b>Межі правила.</b> Обидві гілки мусять бути <b>значеннями</b>. Метод, що нічого не повертає (<code>void</code>, як <code>println</code>), гілкою бути не може:
+<pre><code>x ? System.out.println("a") : System.out.println("b");
+<span class="out">// error: not a statement</span></code></pre>
+  Тут потрібен звичайний <code>if-else</code>. А ось так — можна, бо тернарний видає рядок, і вже його друкують:
+<pre><code>System.out.println(x ? "a" : "b");</code></pre></div>
+
+  <!-- ============================================================ -->
+  <h2>5. Виконується тільки одна гілка</h2>
+  <div class="kid">Автомат видає <b>одну</b> іграшку. Друга лишається в автоматі — її ніхто не діставав.</div>
+<pre><code>int yes = 0, no = 0;
+int r = true ? ++yes : ++no;
+System.out.println("yes = " + yes + ", no = " + no);   <span class="out">// yes = 1, no = 0</span></code></pre>
+  <p>Це той самий «лінивий охоронець» з уроку 5. Умова рахується <b>завжди</b>, а з двох гілок — лише та, яку вибрали. Тому тернарний безпечний для перевірки на <code>null</code>:</p>
+<pre><code>String userName = null;
+String hello = "Привіт, " + (userName != null ? userName : "Гість");
+<span class="out">// Привіт, Гість — і жодного NullPointerException</span></code></pre>
+
+  <!-- ============================================================ -->
+  <h2>6. Вкладений тернарний</h2>
+  <p>Коли варіантів більше двох, у гілку «інакше» можна вкласти ще один тернарний:</p>
+<pre><code>int score = 75;
+String grade = score &gt;= 90 ? "A"
+             : score &gt;= 60 ? "B"
+             : "C";
+<span class="out">// B</span></code></pre>
+  <p>Читай зверху вниз, як сходи: «90 і більше? — A. Ні? Тоді 60 і більше? — B. Ні? — C».</p>
+  <div class="rule">Два рівні — ще нормально, якщо кожен на своєму рядку. Три й більше — пиши <code>if-else</code> або <code>switch</code> (наступні уроки). Код читають частіше, ніж пишуть.</div>
+
+  <!-- ============================================================ -->
+  <h2>7. Пастки</h2>
+
+  <h3>7.1. Склеювання рядка без дужок</h3>
+<pre><code>boolean passed = true;
+System.out.println("Результат: " + passed ? "OK" : "FAIL");
+<span class="out">// error: incompatible types: String cannot be converted to boolean</span></code></pre>
+  <div class="trap">У тернарного <b>дуже низький пріоритет</b> — нижчий за <code>+</code>. Тому Java спершу склеює <code>"Результат: " + passed</code> = <code>"Результат: true"</code>, а потім пробує поставити питання до <b>рядка</b>: <code>"Результат: true" ? ...</code>. Рядок — не <code>boolean</code>, звідси помилка.</div>
+<pre><code>System.out.println("Результат: " + (passed ? "OK" : "FAIL"));   <span class="out">// Результат: OK</span></code></pre>
+  <div class="rule">Тернарний усередині виразу — <b>завжди в дужках</b>.</div>
+
+  <h3>7.2. Числа різних типів</h3>
+<pre><code>System.out.println(true ? 1 : 2.0);   <span class="out">// 1.0 — а не 1!</span></code></pre>
+  <div class="trap">Тернарний має <b>один</b> тип результату на обидві гілки. Якщо одна гілка <code>int</code>, а друга <code>double</code>, Java бере ширший тип (<code>double</code>) — і <code>1</code> перетворюється на <code>1.0</code>, хоча вибрали саме його. <b>Межі:</b> стосується тільки чисел різних типів. Два <code>int</code> → <code>int</code>, два <code>String</code> → <code>String</code>, без сюрпризів.</div>
+
+  <h3>7.3. <code>Integer</code> + <code>int</code> = розпакування (урок 2)</h3>
+<pre><code>Integer discount = null;
+Integer boom = true ? discount : 0;
+<span class="out">// NullPointerException: Cannot invoke "Integer.intValue()"</span></code></pre>
+  <div class="trap">Вибрали <code>discount</code>, він <code>null</code>, змінна <code>Integer</code> — здавалося б, буде просто <code>null</code>. Але друга гілка <code>0</code> — це <code>int</code>. Коли гілки <code>Integer</code> і <code>int</code>, спільним типом стає <b><code>int</code></b>, тому Java розпаковує <code>discount</code> (unboxing) — а розпакувати <code>null</code> не можна. Як порожня коробка з уроку 2.</div>
+<pre><code>Integer safe = true ? discount : Integer.valueOf(0);   <span class="out">// null, без падіння</span></code></pre>
+  <p>Тут обидві гілки <code>Integer</code>, розпаковувати нічого, і <code>null</code> просто передається далі. <b>Межі:</b> пастка тільки коли в одній гілці обгортка (<code>Integer</code>, <code>Double</code>…), а в іншій примітив. Обидві обгортки або обидва примітиви — безпечно.</p>
+
+  <!-- ============================================================ -->
+  <h2>8. Шпаргалка</h2>
+  <div class="table-wrap"><table>
+    <tr><th>Що</th><th>Як</th></tr>
+    <tr><td>Схема</td><td><code>умова ? якщоTrue : якщоFalse</code></td></tr>
+    <tr><td>Що повертає</td><td>значення однієї з гілок — можна в <code>=</code>, <code>println</code>, <code>+</code></td></tr>
+    <tr><td>Що не вміє</td><td>гілки-дії без значення (<code>void</code>) → бери <code>if-else</code></td></tr>
+    <tr><td>Скільки гілок виконується</td><td>рівно одна; умова — завжди</td></tr>
+    <tr><td>У виразі з <code>+</code></td><td>завжди в дужках</td></tr>
+    <tr><td><code>int</code> і <code>double</code> у гілках</td><td>результат <code>double</code>: <code>1</code> → <code>1.0</code></td></tr>
+    <tr><td><code>Integer</code> і <code>int</code> у гілках</td><td>результат <code>int</code> → NPE, якщо вибрано <code>null</code></td></tr>
+    <tr><td>Більше двох варіантів</td><td>2 рівні — ок з переносами; 3+ — <code>if-else</code> / <code>switch</code></td></tr>
+  </table></div>
+
+  <!-- ============================================================ -->
+  <h2>9. Питання зі співбесіди</h2>
+  <details><summary>Що таке тернарний оператор і чому він так називається?</summary>
+    Оператор <code>умова ? a : b</code>: якщо умова <code>true</code>, повертає <code>a</code>, інакше <code>b</code>. «Тернарний» — бо має три операнди. Це єдиний такий оператор у Java.
+  </details>
+  <details><summary>Чим тернарний оператор відрізняється від <code>if-else</code>?</summary>
+    Тернарний — це <b>вираз</b>: він повертає значення, тому його можна присвоїти змінній, передати в метод чи вставити в рядок. <code>if-else</code> — <b>інструкція</b>: він керує тим, який код виконати, і нічого не повертає. Тому в гілках тернарного мають бути значення, а не <code>void</code>-виклики.
+  </details>
+  <details><summary>Чи виконуються обидві гілки?</summary>
+    Ні. Умова обчислюється завжди, а з гілок — лише вибрана. Тому <code>x != null ? x.length() : 0</code> безпечний.
+  </details>
+  <details><summary>Що виведе <code>System.out.println(true ? 1 : 2.0)</code>?</summary>
+    <code>1.0</code>. Тип результату спільний для обох гілок: <code>int</code> і <code>double</code> дають <code>double</code>.
+  </details>
+  <details><summary>Чому <code>Integer x = flag ? nullableInteger : 0</code> може впасти з NPE?</summary>
+    Гілки <code>Integer</code> і <code>int</code> → тип результату <code>int</code>, тож вибрана <code>Integer</code>-гілка розпаковується. Якщо там <code>null</code> — <code>NullPointerException</code>. Лікується тим, що обидві гілки роблять <code>Integer</code>.
+  </details>
+
+  <!-- ============================================================ -->
+  <h2>10. Практика</h2>
+  <p>Завдання — у файлі <code>D:\QA\Java\Task06.java</code>, приклади уроку — у <code>Lesson06_Ternary.java</code>. Як завжди: <b>спершу здогад</b>, потім запуск.</p>
+
+  <div class="task">
+    <h3>Завдання 1. Парасолька <span class="level">легке</span></h3>
+    <p>Дощу немає. Через тернарний вибери <code>"парасолька"</code> або <code>"кепка"</code> і виведи.</p>
+  </div>
+  <div class="task">
+    <h3>Завдання 2. Статус тесту <span class="level">легке</span></h3>
+    <p>Впало 2 тести. Збери <code>status</code>: <code>"PASSED"</code>, якщо впалих 0, інакше <code>"FAILED"</code>.</p>
+  </div>
+  <div class="task">
+    <h3>Завдання 3. Більше з двох <span class="level">легке</span></h3>
+    <p>Знайди більше з двох чисел. Перевір і випадок, коли вони рівні.</p>
+  </div>
+  <div class="task">
+    <h3>Завдання 4. Перепиши <code>if-else</code> <span class="level">середнє</span></h3>
+    <p>Готовий <code>if-else</code> «дорослий / дитина» перепиши одним рядком.</p>
+  </div>
+  <div class="task">
+    <h3>Завдання 5. Дужки <span class="level">середнє</span></h3>
+    <p>Розкоментуй рядок без дужок, запиши помилку, виправ.</p>
+  </div>
+  <div class="task">
+    <h3>Завдання 6. Одна гілка <span class="level">середнє</span></h3>
+    <p>Вгадай лічильники після <code>false ? ++a : ++b</code>.</p>
+  </div>
+  <div class="task">
+    <h3>Завдання 7. Оцінка <span class="level">складне</span></h3>
+    <p>Вкладений тернарний: A / B / C. Перевір межі 90, 89, 60, 59.</p>
+  </div>
+  <div class="task">
+    <h3>Завдання 8. Ціле чи дробове <span class="level">складне</span></h3>
+    <p>Вгадай, що надрукують два тернарні з числами різних типів.</p>
+  </div>
+  <div class="task">
+    <h3>Завдання 9. Порожня знижка <span class="level">складне</span></h3>
+    <p>Знайди NPE у тернарному з <code>Integer</code> і виправ так, щоб друкувалось <code>null</code>.</p>
+  </div>
+  <div class="task">
+    <h3>Завдання 10. Співбесіда <span class="level">головне</span></h3>
+    <p>«Чим тернарний оператор відрізняється від <code>if-else</code>?» — 2–3 речення своїми словами.</p>
+  </div>
+
+  <p>Готово — скажи «перевір».</p>
+</main>
+</body>
+</html>

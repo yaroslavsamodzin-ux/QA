@@ -1,0 +1,349 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Роадмап Java Core</title>
+<style>
+  :root {
+    --bg: #f7f6f2; --card: #ffffff; --text: #1f2328; --muted: #656d76;
+    --line: #e3e1da; --accent: #b4532a; --accent-soft: #fbeee6; --done: #2f7d4f;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #16181c; --card: #1f2227; --text: #e6e6e6; --muted: #9aa0a6;
+      --line: #30343a; --accent: #e08a5f; --accent-soft: #2e231d; --done: #5fbf85;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #16181c; --card: #1f2227; --text: #e6e6e6; --muted: #9aa0a6;
+    --line: #30343a; --accent: #e08a5f; --accent-soft: #2e231d; --done: #5fbf85;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+    font: 16px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 860px; margin: 0 auto; padding: 32px 16px 64px; }
+  h1 { font-size: 28px; margin: 0 0 4px; }
+  .sub { color: var(--muted); margin: 0 0 20px; }
+  .progress { height: 8px; background: var(--line); border-radius: 4px; overflow: hidden; }
+  .progress > div { height: 100%; background: var(--done); width: 0; transition: width .3s; }
+  .progress-label { font-size: 14px; color: var(--muted); margin: 6px 0 28px; }
+  section { background: var(--card); border: 1px solid var(--line); border-radius: 12px;
+    padding: 20px; margin-bottom: 18px; }
+  section h2 { margin: 0 0 2px; font-size: 20px; }
+  .meta { color: var(--muted); font-size: 14px; margin-bottom: 14px; }
+  .topic { display: grid; grid-template-columns: 24px 1fr; gap: 10px;
+    padding: 12px 0; border-top: 1px solid var(--line); }
+  .topic input { width: 18px; height: 18px; margin-top: 3px; accent-color: var(--done); cursor: pointer; }
+  .topic b { display: block; }
+  .topic.checked b { color: var(--muted); text-decoration: line-through; }
+  .kid { margin: 4px 0 0; }
+  .kid::before { content: "🧸 "; }
+  .q { margin: 4px 0 0; font-size: 14px; color: var(--muted); }
+  .q::before { content: "❓ Спитають: "; color: var(--accent); font-weight: 600; }
+  .note { background: var(--accent-soft); border-radius: 8px; padding: 10px 14px;
+    font-size: 14px; margin-top: 12px; }
+  code { font-family: Consolas, ui-monospace, monospace; font-size: 0.92em; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Роадмап Java Core</h1>
+  <p class="sub">Під співбесіду в автоматизацію. Етапи йдуть по порядку: кожен спирається на попередній.
+    Темп — приблизно година на день, разом 6–7 тижнів.</p>
+  <div class="progress"><div id="bar"></div></div>
+  <div class="progress-label" id="label"></div>
+
+  <section>
+    <h2>Етап 1. Основи мови</h2>
+    <div class="meta">≈ 4–5 днів · фундамент, без нього далі не піде</div>
+
+    <label class="topic"><input type="checkbox" data-id="1-1"><div>
+      <b>Змінні і типи даних: <code>int</code>, <code>double</code>, <code>boolean</code>, <code>char</code>, <code>String</code></b>
+      <p class="kid">Змінна — коробка з наліпкою. На наліпці написано, що туди можна класти: в коробку «цілі числа» яблуко не покладеш.</p>
+    </div></label>
+
+    <label class="topic"><input type="checkbox" data-id="1-2"><div>
+      <b><code>int</code> vs <code>Integer</code> — примітиви й обгортки</b>
+      <p class="kid"><code>int</code> — монетка в кишені: вона завжди є. <code>Integer</code> — монетка в коробочці: коробочка може бути й порожня (<code>null</code>).</p>
+      <p class="q">чим відрізняються int і Integer? що таке autoboxing? чому <code>==</code> для Integer — пастка?</p>
+    </div></label>
+
+    <label class="topic"><input type="checkbox" data-id="1-7"><div>
+      <b>Примітивні vs посилальні (reference) типи</b>
+      <p class="kid">Примітив — сама монетка в кишені. Посилальний тип — записка з адресою шафки, де лежить річ. Скопіював <code>int</code> — маєш дві монетки. Скопіював посилання — маєш дві записки з однією адресою: зміниш річ через одну записку, і через другу побачиш те саме.</p>
+      <p class="q">чим посилальні типи відрізняються від примітивних? що в них за замовчуванням (<code>0</code> чи <code>null</code>)? що порівнює <code>==</code> для об'єктів?</p>
+    </div></label>
+
+    <label class="topic"><input type="checkbox" data-id="1-3"><div>
+      <b>Інкремент і декремент: <code>i++</code>, <code>++i</code>, <code>i--</code></b>
+      <p class="kid"><code>i++</code> — «спершу покажи, скільки цукерок, потім додай одну». <code>++i</code> — «спершу додай, потім покажи».</p>
+      <p class="q">що виведе <code>int a = 5; int b = a++;</code>?</p>
+    </div></label>
+
+    <label class="topic"><input type="checkbox" data-id="1-4"><div>
+      <b>Логічні оператори: <code>&amp;&amp;</code>, <code>||</code>, <code>!</code>, <code>^</code> (XOR), <code>&amp;</code> і <code>|</code></b>
+      <p class="kid"><code>&amp;&amp;</code> — лінивий охоронець: почув перше «ні» — далі не питає. <code>&amp;</code> — сумлінний: питає всіх до кінця. XOR — «або чай, або кава, але не обидва».</p>
+      <p class="q">чим <code>&amp;&amp;</code> відрізняється від <code>&amp;</code>? що таке унарний і бінарний оператор?</p>
+    </div></label>
+
+    <label class="topic"><input type="checkbox" data-id="1-5"><div>
+      <b>Тернарний оператор <code>умова ? так : ні</code></b>
+      <p class="kid">«Йде дощ? — беру парасольку : беру кепку» — цілий <code>if/else</code> в один рядок.</p>
+    </div></label>
+
+    <label class="topic"><input type="checkbox" data-id="1-6"><div>
+      <b><code>if</code>, <code>switch</code>, цикли <code>for</code> / <code>while</code>, масиви, методи</b>
+      <p class="kid">Цикл — «повтори 10 разів присідання». Метод — рецепт з назвою: написав раз, викликаєш скільки хочеш.</p>
+    </div></label>
+    <div class="note">Побітові зсуви (<code>&lt;&lt;</code>, <code>&gt;&gt;</code>) пропускаємо — тімлід сказав, що не треба.</div>
+  </section>
+
+  <section>
+    <h2>Етап 2. ООП — найважливіше на співбесіді</h2>
+    <div class="meta">≈ 7 днів · питатимуть найбільше</div>
+
+    <label class="topic"><input type="checkbox" data-id="2-1"><div>
+      <b>Клас і об'єкт, конструктор, <code>this</code></b>
+      <p class="kid">Клас — креслення торта. Об'єкт — справжній торт, спечений за кресленням. За одним кресленням можна спекти сто тортів.</p>
+    </div></label>
+
+    <label class="topic"><input type="checkbox" data-id="2-2"><div>
+      <b>Інкапсуляція: <code>private</code>, геттери, сеттери</b>
+      <p class="kid">Банкомат: гроші сховані всередині, а тобі дали лише кнопки. Напряму в касету руку не засунеш.</p>
+    </div></label>
+
+    <label class="topic"><input type="checkbox" data-id="2-3"><div>
+      <b>Наслідування: <code>extends</code>, <code>super</code></b>
+      <p class="kid">Собака — це тварина. Усе, що вміє тварина (їсти, спати), собака вміє «з коробки», а гавкати — вже своє.</p>
+    </div></label>
+
+    <label class="topic"><input type="checkbox" data-id="2-4"><div>
+      <b>Поліморфізм</b>
+      <p class="kid">Кажеш усім тваринам «подай голос»: кіт нявкає, собака гавкає, корова мукає. Команда одна — кожен виконує по-своєму.</p>
+    </div></label>
+
+    <label class="topic"><input type="checkbox" data-id="2-5"><div>
+      <b>Абстракція: <code>abstract class</code> і <code>interface</code></b>
+      <p class="kid">Ти кермуєш машиною, не знаючи, як працює мотор. Інтерфейс — це обіцянка: «у мене є кермо і педалі», а як вони влаштовані — не твоя справа.</p>
+      <p class="q">назви 4 стовпи ООП. чим абстрактний клас відрізняється від інтерфейсу?</p>
+    </div></label>
+
+    <label class="topic"><input type="checkbox" data-id="2-6"><div>
+      <b>Overloading vs Overriding</b>
+      <p class="kid">Overloading — кавоварка з кнопками: «кава», «кава з цукром», «кава з цукром і молоком» — одна назва, різний набір. Overriding — син успадкував мамин рецепт млинців, але готує їх по-своєму.</p>
+      <p class="q">різниця між overloading і overriding?</p>
+    </div></label>
+
+    <label class="topic"><input type="checkbox" data-id="2-7"><div>
+      <b>IS-A vs HAS-A, композиція чи наслідування</b>
+      <p class="kid">IS-A: собака <i>є</i> твариною (наслідування). HAS-A: машина <i>має</i> двигун (композиція) — машина не є двигуном.</p>
+      <p class="q">що краще — наслідування чи композиція? (підказка: зазвичай композиція. А «поліморфізм чи наслідування» — питання з підвохом: це не суперники)</p>
+    </div></label>
+  </section>
+
+  <section>
+    <h2>Етап 3. Пам'ять JVM</h2>
+    <div class="meta">≈ 3 дні · новий блок від тімліда · після ООП, бо тут живуть об'єкти</div>
+
+    <label class="topic"><input type="checkbox" data-id="m-1"><div>
+      <b>Stack і Heap — де що лежить</b>
+      <p class="kid">Stack — стопка тарілок на столі: кожен виклик методу кладе свою тарілку з маленькими змінними, метод закінчився — тарілку забрали. Heap — великий склад, де живуть усі об'єкти. Прибиральник (Garbage Collector) викидає зі складу те, на що вже ніхто не тримає записки з адресою.</p>
+      <p class="q">які види пам'яті є в Java? що лежить у стеку, а що в хіпі? що таке Garbage Collector?</p>
+    </div></label>
+
+    <label class="topic"><input type="checkbox" data-id="m-2"><div>
+      <b>String pool і інші пули</b>
+      <p class="kid">Шафка з готовими словами: написав <code>"hello"</code> двічі — Java видає ту саму картку зі шафки, а не пише нову. <code>new String("hello")</code> — примусово пише нову картку. Інший пул ти вже бачив в уроці 2: готові коробочки <code>Integer</code> від −128 до 127.</p>
+      <p class="q">що таке String pool? чому рядки порівнюють через <code>equals</code>, а не <code>==</code>? які ще бувають пули/кеші?</p>
+    </div></label>
+
+    <label class="topic"><input type="checkbox" data-id="m-3"><div>
+      <b>Metaspace і PermGen</b>
+      <p class="kid">Окрема полиця не для тортів, а для креслень — описів класів. До Java 8 полиця звалась PermGen і мала фіксований розмір: переповнилась — програма падала. З Java 8 її замінив Metaspace, який може рости.</p>
+      <p class="q">що таке PermGen і чим його замінили? де зберігаються класи?</p>
+    </div></label>
+  </section>
+
+  <section>
+    <h2>Етап 4. Колекції і швидкість O(1) / O(n)</h2>
+    <div class="meta">≈ 5–6 днів</div>
+
+    <label class="topic"><input type="checkbox" data-id="3-1"><div>
+      <b>Big O: O(1) і O(n)</b>
+      <p class="kid">O(1) — знайти куртку в гардеробі за номерком: одразу, хоч там 10 курток, хоч 1000. O(n) — шукати друга в черзі, питаючи кожного: чим довша черга, тим довше.</p>
+      <p class="q">що таке O(1) і O(n)?</p>
+    </div></label>
+
+    <label class="topic"><input type="checkbox" data-id="3-2"><div>
+      <b>Види колекцій: <code>List</code>, <code>Set</code>, <code>Queue</code>, <code>Map</code></b>
+      <p class="kid">List — список покупок (порядок є, повтори можна). Set — альбом наліпок (двох однакових не буває). Queue — черга в магазині. Map — телефонна книга: ім'я → номер.</p>
+      <p class="q">які бувають колекції?</p>
+    </div></label>
+
+    <label class="topic"><input type="checkbox" data-id="3-3"><div>
+      <b><code>ArrayList</code> vs <code>LinkedList</code></b>
+      <p class="kid">ArrayList — ряд пронумерованих шафок: до шафки №500 йдеш одразу. LinkedList — потяг, де кожен вагон тримає лише наступного: щоб дійти до 500-го, йдеш вагонами. Зате вчепити новий вагон посередині — легко.</p>
+      <p class="q">чим LinkedList відрізняється від ArrayList? коли що брати?</p>
+    </div></label>
+
+    <label class="topic"><input type="checkbox" data-id="3-4"><div>
+      <b>Коли застосовувати <code>Set</code>: <code>HashSet</code>, <code>LinkedHashSet</code>, <code>TreeSet</code></b>
+      <p class="kid">Список гостей на день народження: кожну людину пишеш один раз, навіть якщо її запросили двоє.</p>
+    </div></label>
+
+    <label class="topic"><input type="checkbox" data-id="3-5"><div>
+      <b><code>HashMap</code> зсередини і колізія, <code>equals</code> / <code>hashCode</code></b>
+      <p class="kid">Гардероб: номерок рахується з куртки (hash). Колізія — двом різним курткам випав той самий гачок; вони висять разом, і гардеробник перебирає їх, щоб знайти твою.</p>
+      <p class="q">що таке колізія в HashMap? навіщо перевизначати equals і hashCode разом?</p>
+    </div></label>
+  </section>
+
+  <section>
+    <h2>Етап 5. SOLID</h2>
+    <div class="meta">≈ 2–3 дні</div>
+
+    <label class="topic"><input type="checkbox" data-id="4-1"><div>
+      <b>S — Single Responsibility (одна відповідальність)</b>
+      <p class="kid">У ресторані кухар готує, офіціант носить, касир рахує. Якщо одна людина робить усе — захворіла, і ресторан зачинено.</p>
+      <p class="q">розкажи про Single Responsibility на прикладі з тестів</p>
+    </div></label>
+
+    <label class="topic"><input type="checkbox" data-id="4-2"><div>
+      <b>O, L, I, D — решта принципів</b>
+      <p class="kid">O — до конструктора LEGO додаєш деталі, а не розпилюєш старі. L — заміниш батарейку на іншу такого ж розміру, і пульт працює. I — пульт від телевізора не повинен мати кнопок від пральки. D — лампа вмикається в розетку, а не припаяна до проводки.</p>
+      <p class="q">що таке SOLID?</p>
+    </div></label>
+  </section>
+
+  <section>
+    <h2>Етап 6. Патерни проєктування</h2>
+    <div class="meta">≈ 4–5 днів · тут пригодиться все, що було вище</div>
+
+    <label class="topic"><input type="checkbox" data-id="5-1"><div>
+      <b>Singleton</b>
+      <p class="kid">У класі одна дошка. Хто б не прийшов писати — пише на ту саму, другу не приносять. У вас так стартує браузер: один на всі тести.</p>
+      <p class="q">що таке Singleton? як його написати? чим він небезпечний при паралельному запуску?</p>
+    </div></label>
+
+    <label class="topic"><input type="checkbox" data-id="5-2"><div>
+      <b>Builder</b>
+      <p class="kid">Збираєш бургер: булка, котлета, сир, без цибулі, ще соус — шар за шаром, а в кінці «готово». Зручно для тестових даних: користувач з емейлом, але без телефону.</p>
+    </div></label>
+
+    <label class="topic"><input type="checkbox" data-id="5-3"><div>
+      <b>Фабричний метод (Factory)</b>
+      <p class="kid">Автомат з іграшками: натиснув «машинка» — отримав машинку, а як її зробили всередині, тебе не цікавить. У тестах: <code>create("chrome")</code> → драйвер Chrome.</p>
+    </div></label>
+
+    <label class="topic"><input type="checkbox" data-id="5-4"><div>
+      <b>Page Object</b>
+      <p class="kid">Пульт від сторінки: кнопки «увійти», «знайти товар». Тест натискає кнопки пульта і не знає, де на сторінці лежить кнопка. Змінилась верстка — міняєш пульт, а не сто тестів.</p>
+    </div></label>
+
+    <label class="topic"><input type="checkbox" data-id="5-5"><div>
+      <b>Screenplay</b>
+      <p class="kid">Театр: є актор (користувач), він уміє щось робити (браузер), виконує завдання («купити товар») і перевіряє, що бачить. Тест читається як сценарій п'єси.</p>
+      <p class="q">які патерни бувають в автоматизації? чим Screenplay відрізняється від Page Object?</p>
+    </div></label>
+    <div class="note">Robot Framework і Karate — це <b>фреймворки</b> (інструменти), а не патерни. Знати, що вони існують, — достатньо.</div>
+  </section>
+
+  <section>
+    <h2>Етап 7. Локатори: CSS vs XPath</h2>
+    <div class="meta">≈ 2 дні · новий блок від тімліда · тут твій QA-досвід дасть фору</div>
+
+    <label class="topic"><input type="checkbox" data-id="l-1"><div>
+      <b>CSS-селектор vs XPath</b>
+      <p class="kid">CSS — опис зовнішності: «хлопець у червоній куртці з капюшоном». XPath — маршрут по родинному дереву: «від бабусі до її другого онука». CSS коротший і швидший, але ходить тільки вниз і вбік. XPath довший, зате вміє піднятися до батька і шукати за текстом.</p>
+      <p class="q">у чому різниця між CSS-селекторами і XPath? що коли обирати?</p>
+    </div></label>
+
+    <label class="topic"><input type="checkbox" data-id="l-2"><div>
+      <b>Осі XPath (axes)</b>
+      <p class="kid">Родинне дерево елемента: <code>parent</code> — тато, <code>ancestor</code> — усі предки, <code>child</code> — діти, <code>descendant</code> — усі нащадки, <code>following-sibling</code> — молодші брати, <code>preceding-sibling</code> — старші.</p>
+      <p class="q">які осі XPath знаєш? як знайти кнопку «Купити» в тій самій картці, де назва товару?</p>
+    </div></label>
+  </section>
+
+  <section>
+    <h2>Етап 8. Що відбувається, коли запускаєш тест: JVM і Maven</h2>
+    <div class="meta">≈ 4 дні · новий блок від тімліда · тут збирається докупи все попереднє</div>
+
+    <label class="topic"><input type="checkbox" data-id="r-1"><div>
+      <b>JVM: від <code>.java</code> до роботи програми</b>
+      <p class="kid"><code>javac</code> перекладає твій текст на «мову JVM» — байткод (<code>.class</code>). JVM — перекладач-синхроніст, який читає байткод на будь-якому комп'ютері: Windows, Mac, Linux. ClassLoader підносить їй креслення класів, JIT пришвидшує те, що повторюється часто.</p>
+    </div></label>
+
+    <label class="topic"><input type="checkbox" data-id="r-2"><div>
+      <b>Maven: <code>pom.xml</code>, залежності, фази життєвого циклу</b>
+      <p class="kid"><code>pom.xml</code> — список покупок: Maven сам іде в магазин (Maven Central) по бібліотеки й складає їх у комору <code>.m2</code>. Збирання — конвеєр зі станціями: <code>validate → compile → test → package → verify → install → deploy</code>. <code>mvn test</code> — не команда, а «проведи по конвеєру до станції test», тому всі попередні станції теж пройдуться.</p>
+      <p class="q">як працює Maven? чому <code>test</code>, <code>package</code> — це фази, а не команди?</p>
+    </div></label>
+
+    <label class="topic"><input type="checkbox" data-id="r-3"><div>
+      <b>Плагіни Maven</b>
+      <p class="kid">Станція конвеєра сама нічого не вміє — роботу роблять робітники-плагіни, приписані до неї. На станції <code>compile</code> працює compiler-plugin, на станції <code>test</code> — surefire, який і запускає тести.</p>
+      <p class="q">що роблять плагіни? чим фаза відрізняється від goal плагіна?</p>
+    </div></label>
+
+    <label class="topic"><input type="checkbox" data-id="r-4"><div>
+      <b>Запуск тесту від А до Я</b>
+      <p class="kid">Ланцюжок доміно: <code>mvn test</code> → Maven читає pom і качає бібліотеки → компілює код і тести → surefire піднімає JVM → JUnit/TestNG знаходить тести → <code>@Before</code> стартує браузер (той самий Singleton) через драйвер → тест натискає кнопки й перевіряє → браузер закривається → звіт.</p>
+      <p class="q">що відбувається під капотом, коли запускаємо тест? які процеси стартують?</p>
+    </div></label>
+  </section>
+
+  <section>
+    <h2>Етап 9. Git</h2>
+    <div class="meta">≈ 2 дні · паралельно з будь-яким етапом</div>
+
+    <label class="topic"><input type="checkbox" data-id="6-1"><div>
+      <b><code>clone</code>, <code>status</code>, <code>add</code>, <code>commit</code>, <code>push</code>, <code>pull</code></b>
+      <p class="kid">Commit — збереження в грі: завжди можна повернутись до цієї точки. Push — віднести збереження на спільний сервер, щоб інші бачили.</p>
+    </div></label>
+
+    <label class="topic"><input type="checkbox" data-id="6-2"><div>
+      <b>Гілки, <code>merge</code>, <code>rebase</code>, конфлікти, Merge Request</b>
+      <p class="kid">Гілка — паралельний світ: малюєш свою версію, не псуючи спільний малюнок. Merge — зшиваєш світи назад. Конфлікт — двоє розмалювали одне й те саме місце різними фарбами.</p>
+      <p class="q">чим merge відрізняється від rebase? як вирішити конфлікт?</p>
+    </div></label>
+  </section>
+
+  <section>
+    <h2>Фінал. Пробна співбесіда</h2>
+    <div class="meta">≈ 1–2 дні</div>
+    <label class="topic"><input type="checkbox" data-id="7-1"><div>
+      <b>Усі ❓ питання з роадмапу — вголос, своїми словами</b>
+      <p class="kid">Як репетиція перед виступом: я питаю як тімлід, ти відповідаєш, я кажу, де «плавав».</p>
+    </div></label>
+  </section>
+</main>
+<script>
+  const KEY = "java-roadmap-progress";
+  const boxes = [...document.querySelectorAll("input[data-id]")];
+  let saved = {};
+  try { saved = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) {}
+
+  function render() {
+    let done = 0;
+    boxes.forEach(b => {
+      b.closest(".topic").classList.toggle("checked", b.checked);
+      if (b.checked) done++;
+    });
+    document.getElementById("bar").style.width = (done / boxes.length * 100) + "%";
+    document.getElementById("label").textContent = `Пройдено ${done} з ${boxes.length} тем`;
+  }
+
+  boxes.forEach(b => {
+    b.checked = !!saved[b.dataset.id];
+    b.addEventListener("change", () => {
+      saved[b.dataset.id] = b.checked;
+      try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch (e) {}
+      render();
+    });
+  });
+  render();
+</script>
+</body>
+</html>
